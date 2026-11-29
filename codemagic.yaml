@@ -36,8 +36,8 @@ workflows:
       - name: Build signed IPA for App Store Connect
         script: |
           WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           echo "Detected Workspace: $WORKSPACE"
-          SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" -json | node -e "const d = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(d.workspace.schemes[0]);")
           echo "Detected Scheme: $SCHEME"
           xcode-project build-ipa \
             --workspace "$WORKSPACE" \
