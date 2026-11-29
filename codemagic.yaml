@@ -6,6 +6,9 @@ workflows:
     integrations:
       app_store_connect: Codemagic2
     environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: az.idrak.liseyi
       vars:
         BUNDLE_ID: "az.idrak.liseyi"
         CI: "1"
@@ -23,15 +26,8 @@ workflows:
         script: |
           cd ios
           pod install --repo-update
-      - name: Fetch iOS signing files automatically & configure Xcode
+      - name: Configure Xcode code signing profiles
         script: |
-          keychain initialize
-          openssl genrsa -out /tmp/cert_key.pem 2048
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --certificate-key=@file:/tmp/cert_key.pem \
-            --create
-          keychain add-certificates
           xcode-project use-profiles
       - name: Build signed IPA for App Store Connect
         script: |
