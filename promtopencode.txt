@@ -1,0 +1,118 @@
+# TAPŞIRIQ: "İnsan Resursları -> Əməkdaşlar" Səhifəsinin 2027 Mobil UI/UX Yenilənməsi
+
+## ⚠️ ƏN ƏSAS VƏ DƏYİŞMƏZ TƏHLÜKƏSİZLİK QAYDALARI (STRICT CONSTRAINTS)
+1. **Server və Backend-ə toxunmaq QƏTİ QADAĞANDIR**:
+   - `D:\IdrakSchoolManagment\source` qovluğuna, PHP/Laravel fayllarına, verilənlər bazasına (MySQL/PostgreSQL) və ya canlı serverə heç bir halda qoşulmaq, faylları dəyişmək və ya sorğu göndərmək olmaz.
+2. **Yalnız Mobil Wrapper-də İşləyəcəksiniz**:
+   - Bütün iş yalnız `D:\IdrakSchoolManagment\IdrakSchoolMobileV2` layihəsi daxilində aparılacaq.
+   - Səhifənin dizaynı `src/lib/modules/employees-mobile.ts` faylı yaradılaraq və `src/lib/mobile-injector.ts` faylına inyeksiya edilərək (CSS + JS) həyata keçiriləcək.
+3. **Məlumat və Funksionallıq Qorunmalıdır**:
+   - Web cədvəlindəki orijinal inputları, düymələri, CSRF tokenlərini, DataTables hadisə dinləyicilərini (event listeners) və forma elementlərini silmək OLMAZ. Orijinal cədvəl `display: none` ilə gizlədilir, məlumatlar oxunaraq mobil kartlara çevrilir və kartlardakı düymələr orijinal düymələri trigger edir.
+
+---
+
+## 🏗️ SİSTEM VƏ ARXİTEKTURA HAQQINDA MƏLUMAT
+- **Layihə**: Expo SDK 58 React Native (`IdrakSchoolMobileV2`).
+- **İş prinsipi**: Tətbiq `PortalWebViewScreen.tsx` vasitəsilə canlı Laravel GoPanel veb portalını (`https://portal.idrak.edu.az`) WebView daxilində render edir.
+- **Naviqasiya**: Üst başlıq (Header), alt panellər (Bottom Tabs) və sol menyu (Native Drawer) React Native ilə qurulub.
+- **Webview Chrome**: Vebin sol menyusu, veb navbar-ı və veb breadcrumb-ları gizlədilib. Biz vebdən gələn səhifələri mobilə uyğunlaşdıraraq bank və fintech tətbiqləri (Revolut, Apple Wallet, Monzo) səviyyəsində təmiz, simmetrik və kart əsaslı müasir görünüşə çeviririk.
+
+---
+
+## 🔍 "İNSAN RESURSLARI -> ƏMƏKDAŞLAR" MODULUNUN ANATOMİYASI
+
+### 1. Səhifənin Ünvanı və Veb Faylları:
+- **URL**: `/gopanel/employees` (və ya `/panel/employees`).
+- **Blade Faylı**: `resources/views/gopanel/pages/employee/index.blade.php`.
+- **Filtr Faylı**: `resources/views/gopanel/forms/filters/employeeform.blade.php`.
+- **Cədvəl Sinifi**: `App\Datatable\Gopanel\Employee\EmployeeDatatable.php`.
+
+### 2. Səhifə Başlığı və Üst Alətlər:
+- Başlıq: `Əməkdaşlar` (`.page-title-box`).
+- Düymələr:
+  - `Yeni Əməkdaş` (`a.btn-success` -> `route('gopanel.employees.store')`).
+  - `Excel İdxal` (`a.btn-outline-primary` -> `route('gopanel.employees.import.form')`).
+  - `İxrac Düymələri` (Excel, PDF, JSON ixrac dropdown-ı).
+
+### 3. Veb Filtri (`#employeeform` / `form.filter-form`):
+- Şöbə / Struktur seçimi (Filial, Departament).
+- Vəzifə seçimi.
+- Rol seçimi (Müəllim, İnzibati heyət və s.).
+- FİN Kod / Açar söz axtarışı.
+- Status (Aktiv işləyən / İşdən azad olunmuş).
+
+### 4. Cədvəl Strukturu (`table#employee`):
+DataTables vasitəsilə doldurulan cədvəldə bu sütunlar var:
+1. `order_number`: Sıra nömrəsi (#).
+2. Dinamik Ad / Şəkil / Soyad sahələri:
+   - Şəkil (Profil fotosu mövcuddursa).
+   - Ad, Soyad, Ata adı.
+   - **Xüsusi status nişanları (Badges)**:
+     - Dərs Yükü: `<span class="badge bg-soft-info text-info">D.Y: 18 saat</span>` (Müəllimlərdə həftəlik saat).
+     - İşdən Azad Olunma: `<span class="badge bg-danger-subtle text-danger">dd.mm.yyyy (İ.A)</span>`.
+     - Analıq Məzuniyyəti: `<span class="badge" style="background-color:#fce4ec; color:#c2185b;">Analıq məz.</span>`.
+3. `fin_code`: FİN Kod (Məs: `7A1B2C3`).
+4. `hr_positions`: HR Vəzifəsi (Məs: `İbtidai sinif müəllimi`, `Direktor müavini`).
+5. `email`: Elektron poçt (Məs: `ad.soyad@idrak.edu.az`).
+6. `role_name`: Sistem rolu (Məs: `Müəllim`, `Admin`).
+7. `actions`: Əməliyyat düymələri (`td.actions-column` və ya sonuncu xana):
+   - `Login Məlumatları`: `<a class="btn btn-sm btn-outline-warning edit"><i class="fas fa-key"></i></a>` (İstifadəçi adı və şifrə modalı açır).
+   - `İnkoqnito Giriş`: `<a class="btn btn-sm btn-outline-success btn-impersonate-employee"><i class="fas fa-sign-in-alt"></i></a>` (Əməkdaşın yerinə daxil olmaq).
+   - `Düzəliş et / Ətraflı`: `<a class="btn btn-sm btn-outline-primary edit"><i class="fas fa-pen"></i></a>`.
+   - `Sil`: `<a class="btn btn-sm btn-outline-danger delete-item"><i class="fas fa-trash"></i></a>`.
+
+### 5. Açılan Modallar:
+- Sənəd Məlumatları və Redaktə Modalı: `#cerate-modal` (Sağ tərəfdən açılan drawer modal).
+- Login Məlumatları Modalı (Şifrə yeniləmə və görmə).
+
+---
+
+## 🎨 TƏLƏB OLUNAN 2027 MOBİL DİZAYN SPESİFİKASİYASI
+
+Masaüstü veb cədvəlini mobil ekranda sıxılmış şəkildə göstərmək qətiyyən olmaz! Dizayn tam kart sisteminə keçirilməlidir:
+
+### 1. Üst Başlıq və Əməliyyatlar Kartı (Glassmorphic Top Card):
+- Ağ fon (`#FFFFFF`), küncləri `20px` yuvarlaq, yumşaq kölgə (`box-shadow: 0 4px 16px rgba(15,23,42,0.04)`).
+- Başlıq: Sol tərəfdə əməkdaş ikonası ilə "Əməkdaşlar", ümumi say göstəricisi pill-i.
+- Düymələr: "Yeni Əməkdaş", "İdxal", "İxrac" düymələri 2 sütunlu simmetrik grid formasında, `min-height: 38px`, `border-radius: 12px`, 12px qalın şrift.
+
+### 2. Sürətli Axtarış və Filtr Paneli:
+- Sürətli Axtarış: Sol tərəfdə axtarış sahəsi (`height: 42px`, `border-radius: 14px`, lupalı). Daxil edilən mətni avtomatik DataTables axtarışına bağlayır.
+- "Filtrlər" düyməsi: Yanında açılıb-bağlanan təmiz düymə.
+- Gizlənən Filtr Kartı: Düyməyə basıldıqda açılır, sahələr 2 sütunlu simmetrik grid şəklində yerləşir.
+
+### 3. Əməkdaş Kartları (Employee Cards):
+Vebdən oxunan hər bir `<tr>` müasir mobil karta çevrilir:
+- **Avatar**: Əməkdaşın fotosu varsa dairəvi foto (`width: 44px, height: 44px, border-radius: 14px`), foto yoxdursa ad və soyadın baş hərflərindən ibarət zərif qradiyent monogram (məs: `ƏA`, `MH`).
+- **Əsas Başlıq**: Ad, Soyad və Ata adı (15px, Bold, `#0F172A`).
+- **Vəzifə və Rol Çipləri**: `HR Vəzifəsi` (məs: "İbtidai sinif müəllimi") zərif göy chip kimi, `D.Y: 18 saat` və ya `İ.A` statusları rəngli badge kimi.
+- **Məlumat Xülasəsi (Grid)**:
+  - FİN Kod: `#7A1B2C3` (Kopyalamaq üçün rahat şriftlə).
+  - E-poçt: `@idrak.edu.az`.
+- **Simmetriya və Toxunma**: Bütün kartlar bərabər `padding: 13px 14px`, `border-radius: 18px`, toxunduqda yüngül `scale(0.985)` animasiyası.
+
+### 4. Karta Toxunduqda Açılan Alt Vərəqə (Mobile Action Bottom Sheet):
+- İstifadəçi kartın üzərinə toxunduqda ekranın aşağısından sürüşərək zərif **Bottom Sheet** açılır:
+  - Yuxarıda tutacaq zolağı (Handle pill: `38px x 4px`, boz).
+  - Əməkdaşın tam adı, vəzifəsi, FİN kodu, e-poçtu və dərs yükü.
+  - **"ƏMƏLİYYATLAR" bölməsi**:
+    - `Login Məlumatları` (Sarı/Narıncı zərif düymə, açar ikonası).
+    - `Profilə Daxil Ol (İnkoqnito)` (Yaşıl zərif düymə, daxilolma ikonası).
+    - `Məlumatlara Düzəliş Et` (Göy zərif düymə, qələm ikonası).
+    - `Sil` (Qırmızı zərif düymə, zibil qutusu ikonası).
+  - Bu düymələrə klik edildikdə alt vərəqə bağlanır və arxa fondakı veb elementinin hadisəsi (`trigger('click')`) icra olunur.
+
+### 5. Açılan Modalların (#cerate-modal) Mobilizasiyası:
+- `#cerate-modal` masaüstü vebdə `width: 980px !important` kimi sağ tərəfə bərkidilib.
+- Mobildə bunu override edin: `width: 100vw !important`, `margin: 0 !important`, `height: 100vh !important`, daxili `#form-wrap` üçün `overflow-y: auto`, `padding-bottom: 90px`. Beləliklə forma ekrana tam oturur və aşağıdakı yadda saxla düymələri kəsilmir.
+
+---
+
+## 📁 YERİNƏ YETİRİLMƏLİ OLAN FAYL ADDIMLARI:
+1. `D:\IdrakSchoolManagment\IdrakSchoolMobileV2\src\lib\modules\employees-mobile.ts` faylını yaradın.
+   - Daxilində `EMPLOYEES_MOBILE_CSS` və `EMPLOYEES_MOBILE_JS` ixrac edin.
+2. `D:\IdrakSchoolManagment\IdrakSchoolMobileV2\src\lib\mobile-injector.ts` faylına daxil olaraq:
+   - Faylı import edin: `import { EMPLOYEES_MOBILE_CSS, EMPLOYEES_MOBILE_JS } from '@/lib/modules/employees-mobile';`
+   - `buildInjectedBeforeLoadScript` və `buildInjectedAfterLoadScript` daxilində CSS siyahısına `EMPLOYEES_MOBILE_CSS` əlavə edin.
+   - JS icra blokuna `${EMPLOYEES_MOBILE_JS}` əlavə edin.
+3. `IdrakSchoolMobileV2` qovluğunda `npx tsc --noEmit` işlədərək TypeScript xətalarının 0 olduğunu təsdiqləyin.
