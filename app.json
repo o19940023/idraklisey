@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "az.idrak.liseyi",
       "appleTeamId": "W24294ZD96",
-      "buildNumber": "52",
+      "buildNumber": "53",
       "supportsTablet": true,
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -64,7 +64,7 @@
     },
     "android": {
       "package": "az.idrak.liseyi",
-      "versionCode": 52,
+      "versionCode": 53,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
