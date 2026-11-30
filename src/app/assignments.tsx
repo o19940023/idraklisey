@@ -1,12 +1,41 @@
 import React from 'react';
 import { PortalWebViewScreen } from '@/components/PortalWebViewScreen';
-import { isAdmissionsRole, isParentRole, PORTAL_URLS } from '@/constants/portal';
+import {
+  isAdmissionsRole,
+  isHrRole,
+  isItRole,
+  isParentRole,
+  menuContainsUrl,
+  PORTAL_URLS,
+} from '@/constants/portal';
 import { usePortal } from '@/context/PortalContext';
 
 export default function AssignmentsScreen() {
   const { user, menu, selectedChildId } = usePortal();
+  const isIt = isItRole(user.role, menu);
+  const isHr = isHrRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isParent = isParentRole(user.role);
+
+  if (isIt) {
+    return (
+      <PortalWebViewScreen
+        key="it-profile"
+        initialUrl={PORTAL_URLS.profile}
+        defaultTitle="Profilim"
+      />
+    );
+  }
+
+  if (isHr) {
+    return (
+      <PortalWebViewScreen
+        key="hr-attendances"
+        initialUrl={PORTAL_URLS.attendances}
+        defaultTitle="Davamiyyət"
+      />
+    );
+  }
 
   if (isAdmissions) {
     return (

@@ -20,6 +20,16 @@ export const PORTAL_URLS = {
   tickets: `${PORTAL_BASE_URL}/panel/tickets`,
   notifications: `${PORTAL_BASE_URL}/panel/notifications`,
   profile: `${PORTAL_BASE_URL}/panel/profile`,
+  employees: `${PORTAL_BASE_URL}/panel/employee/employees`,
+  contracts: `${PORTAL_BASE_URL}/panel/employee/contracts`,
+  attendances: `${PORTAL_BASE_URL}/panel/employee/attendances`,
+  grading: `${PORTAL_BASE_URL}/panel/academic/operations/grading/final`,
+  finalGrading: `${PORTAL_BASE_URL}/panel/academic/operations/grading/final`,
+  curriculums: `${PORTAL_BASE_URL}/panel/academic/operations/curriculums/manage`,
+  admins: `${PORTAL_BASE_URL}/panel/admins`,
+  roles: `${PORTAL_BASE_URL}/panel/admins/roles`,
+  permissions: `${PORTAL_BASE_URL}/panel/admins/permissions`,
+  fileLogs: `${PORTAL_BASE_URL}/panel/file-logs`,
 } as const;
 
 export function menuContainsUrl(items: DrawerMenuItem[], fragment: string): boolean {
@@ -53,6 +63,99 @@ export function isAdmissionsRole(role: string, menu: DrawerMenuItem[] = []): boo
     !menuContainsUrl(menu, '/operations/attendance') &&
     menuContainsUrl(menu, '/academic/students') &&
     (menuContainsUrl(menu, '/academic/students/admissions') || menuContainsUrl(menu, '/academic/parents'))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isItRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  const r = (role || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (r && !r.includes('super')) {
+    if (
+      r.includes('innovativ') ||
+      r.includes('nnovativ') ||
+      r.includes('texnologiya') ||
+      r.includes('ittd') ||
+      r === 'it' ||
+      r.startsWith('it ') ||
+      r.includes(' it') ||
+      r.includes('informasiya') ||
+      r.includes('texniki destek') ||
+      r.includes('texniki d') ||
+      r.includes('sistem inzibat') ||
+      r.includes('helpdesk') ||
+      r.includes('proqramci') ||
+      r.includes('ticket') ||
+      r.includes('texnik')
+    ) {
+      return true;
+    }
+  }
+
+  // Robust menu fallback: if user has access to tickets and not journal/teacher or hr
+  if (menu && menu.length > 0) {
+    const hasTickets = menuContainsUrl(menu, '/tickets');
+    const hasJournal = menuContainsUrl(menu, '/operations/attendance');
+    const hasHr = menuContainsUrl(menu, '/employee/employees') || menuContainsUrl(menu, '/structure');
+    const hasAdmissions = menuContainsUrl(menu, '/academic/students/admissions');
+
+    if (hasTickets && !hasJournal && !hasHr && !hasAdmissions) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function isHrRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  if (isItRole(role, menu)) return false;
+  const r = (role || '').trim().toLowerCase();
+  if (
+    r === 'hr' ||
+    r.startsWith('hr ') ||
+    r.includes(' hr') ||
+    r.includes('insan resurs') ||
+    r.includes('kadr') ||
+    r.includes('human resource')
+  ) {
+    return true;
+  }
+  if (
+    menu.length > 0 &&
+    menuContainsUrl(menu, '/employee/employees') &&
+    !menuContainsUrl(menu, '/operations/attendance') &&
+    !menuContainsUrl(menu, '/admins/roles')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isTeacherRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  if (isAdmissionsRole(role, menu) || isStudentRole(role) || isParentRole(role) || isHrRole(role, menu) || isItRole(role, menu)) {
+    return false;
+  }
+  const r = (role || '').trim().toLowerCase();
+  if (
+    r.includes('müəllim') ||
+    r.includes('muellim') ||
+    r.includes('teacher') ||
+    r.includes('pedaqoq') ||
+    r.includes('tərbiyəçi') ||
+    r.includes('terbiye')
+  ) {
+    return true;
+  }
+  // If user has access to Journal or Schedule and is not super admin / admissions / hr
+  if (
+    menu.length > 0 &&
+    (menuContainsUrl(menu, '/operations/attendance') || menuContainsUrl(menu, '/academic/scheduling')) &&
+    !menuContainsUrl(menu, '/employee/employees')
   ) {
     return true;
   }

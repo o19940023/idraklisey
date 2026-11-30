@@ -2,8 +2,11 @@ import React from 'react';
 import { PortalWebViewScreen } from '@/components/PortalWebViewScreen';
 import {
   isAdmissionsRole,
+  isHrRole,
+  isItRole,
   isParentRole,
   isStudentRole,
+  isTeacherRole,
   menuContainsUrl,
   PORTAL_URLS,
 } from '@/constants/portal';
@@ -12,9 +15,32 @@ import { usePortal } from '@/context/PortalContext';
 export default function JournalScreen() {
   const { user, menu, selectedChildId } = usePortal();
 
+  const isIt = isItRole(user.role, menu);
+  const isHr = isHrRole(user.role, menu);
+  const isTeacher = isTeacherRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isStudent = isStudentRole(user.role);
   const isParent = isParentRole(user.role);
+
+  if (isIt) {
+    return (
+      <PortalWebViewScreen
+        key="it-notifications"
+        initialUrl={PORTAL_URLS.notifications}
+        defaultTitle="Bildirişlər"
+      />
+    );
+  }
+
+  if (isHr) {
+    return (
+      <PortalWebViewScreen
+        key="hr-contracts"
+        initialUrl={PORTAL_URLS.contracts}
+        defaultTitle="Müqavilələr"
+      />
+    );
+  }
 
   if (isAdmissions) {
     const targetUrl = menuContainsUrl(menu, '/academic/students/admissions')
@@ -35,7 +61,7 @@ export default function JournalScreen() {
   const canAccessJournal =
     !isStudent &&
     !isParent &&
-    (menu.length === 0 ? false : menuContainsUrl(menu, '/operations/attendance'));
+    (isTeacher || (menu.length === 0 ? true : menuContainsUrl(menu, '/operations/attendance')));
 
   if (!canAccessJournal) {
     const notesUrl =

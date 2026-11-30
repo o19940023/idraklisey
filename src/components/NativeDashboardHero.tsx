@@ -15,7 +15,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { RoleSwitcherModal } from '@/components/RoleSwitcherModal';
 import { BRAND_COLORS } from '@/constants/portal';
 import { usePortal } from '@/context/PortalContext';
@@ -96,24 +95,10 @@ export function NativeDashboardHero({
   const canSwitchRoles =
     roleOptions.length > 1 || (roleOptions.length === 1 && !roleOptions[0].active);
 
-  const useGlass = Platform.OS === 'ios' && isLiquidGlassAvailable();
-
   const renderGlassButton = (
     onPress: () => void,
     children: React.ReactNode
   ) => {
-    if (useGlass) {
-      return (
-        <TouchableOpacity activeOpacity={0.75} onPress={onPress}>
-          <GlassView
-            glassEffectStyle="clear"
-            isInteractive
-            style={styles.glassSquareBtn}>
-            {children}
-          </GlassView>
-        </TouchableOpacity>
-      );
-    }
     return (
       <TouchableOpacity
         activeOpacity={0.75}
@@ -151,6 +136,8 @@ export function NativeDashboardHero({
     <View style={styles.outerWrap} pointerEvents="box-none">
       {/* Layer 1: Collapsible Building Hero Background & User/Date Details */}
       <Animated.View
+        shouldRasterizeIOS
+        renderToHardwareTextureAndroid
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h > 120 && onHeroLayout) {

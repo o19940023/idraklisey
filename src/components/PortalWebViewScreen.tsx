@@ -28,6 +28,7 @@ import { BRAND_COLORS, PORTAL_BASE_URL, PORTAL_URLS } from '@/constants/portal';
 import { usePortal } from '@/context/PortalContext';
 import {
   buildAutoLoginScript,
+  buildHomeHubScript,
   buildInjectedAfterLoadScript,
   buildInjectedBeforeLoadScript,
   buildRoleSwitchScript,
@@ -82,16 +83,27 @@ export function PortalWebViewScreen({
   const [isDashboardPage, setIsDashboardPage] = useState(listenToDrawerNav);
   const [canGoBack, setCanGoBack] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPageMaskVisible, setIsPageMaskVisible] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const maskSafetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hidePageMask = useCallback(() => {
+    if (maskSafetyTimerRef.current) {
+      clearTimeout(maskSafetyTimerRef.current);
+      maskSafetyTimerRef.current = null;
+    }
+    setIsPageMaskVisible(false);
+  }, []);
 
   const insets = useSafeAreaInsets();
-  const [heroCollapsed, setHeroCollapsed] = useState(false);
   const [heroMeasuredHeight, setHeroMeasuredHeight] = useState<number>(264);
   const heroCollapsedRef = useRef(false);
   const lastScrollYRef = useRef(0);
+  const lastNativeScrollTsRef = useRef(0);
   const lastToggleTsRef = useRef(0);
   const lastAutoReloginRef = useRef(0);
+  const lastHubInjectedRef = useRef<string>('');
   const collapseAnim = useRef(new Animated.Value(0)).current;
 
   const setCollapsedSmooth = useCallback(
@@ -99,15 +111,29 @@ export function PortalWebViewScreen({
       if (heroCollapsedRef.current === next) return;
       heroCollapsedRef.current = next;
       lastToggleTsRef.current = Date.now();
-      setHeroCollapsed(next);
       Animated.timing(collapseAnim, {
         toValue: next ? 1 : 0,
-        duration: 300,
+        duration: 240,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     },
     [collapseAnim]
+  );
+
+  const handleWebViewNativeScroll = useCallback(
+    (e: { nativeEvent?: { contentOffset?: { y?: number } } }) => {
+      if (!listenToDrawerNav || !isDashboardPage) return;
+      const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
+      lastNativeScrollTsRef.current = Date.now();
+      lastScrollYRef.current = y;
+      if (y > 32 && !heroCollapsedRef.current) {
+        setCollapsedSmooth(true);
+      } else if (y <= 14 && heroCollapsedRef.current) {
+        setCollapsedSmooth(false);
+      }
+    },
+    [isDashboardPage, listenToDrawerNav, setCollapsedSmooth]
   );
 
   useFocusEffect(
@@ -288,7 +314,12 @@ export function PortalWebViewScreen({
     (event: WebViewMessageEvent) => {
       try {
         const msg = JSON.parse(event.nativeEvent.data);
+        if (msg.type === 'MOBILE_UI_READY') {
+          hidePageMask();
+          return;
+        }
         if (msg.type === 'LOGIN_PAGE') {
+          hidePageMask();
           setNoRoleState(null);
           if (msg.error) {
             setIsLoginRequired(true);
@@ -341,6 +372,9 @@ export function PortalWebViewScreen({
             if (msg.isDashboard && heroMeasuredHeight > 100) {
               syncHeroPaddingToWeb(heroMeasuredHeight);
             }
+            if (msg.isDashboard) {
+              webViewRef.current?.injectJavaScript(buildHomeHubScript(String(msg.url || liveUrlRef.current)));
+            }
           }
           if (msg.pageTitle) {
             setTitle(String(msg.pageTitle));
@@ -363,15 +397,23 @@ export function PortalWebViewScreen({
         if (msg.type === 'SCROLL_Y' && listenToDrawerNav) {
           const y = Number(msg.y || 0);
           lastScrollYRef.current = y;
+          if (Platform.OS === 'ios') {
+            // On iOS, native UIScrollView onScroll + GPU Animated.timing avoids WKWebView IPC stutter.
+            // Only use JS SCROLL_Y as a smooth hysteresis fallback if native onScroll hasn't fired recently.
+            if (Date.now() - lastNativeScrollTsRef.current > 350) {
+              if (y > 32 && !heroCollapsedRef.current) {
+                setCollapsedSmooth(true);
+              } else if (y <= 14 && heroCollapsedRef.current) {
+                setCollapsedSmooth(false);
+              }
+            }
+            return;
+          }
           const collapsedH = Math.max(insets.top, 20) + 52;
           const maxCollapse = Math.max(1, heroMeasuredHeight - collapsedH);
           const progress = Math.min(1, Math.max(0, y / maxCollapse));
           collapseAnim.setValue(progress);
-          const nowCollapsed = progress >= 0.95;
-          if (heroCollapsedRef.current !== nowCollapsed) {
-            heroCollapsedRef.current = nowCollapsed;
-            setHeroCollapsed(nowCollapsed);
-          }
+          heroCollapsedRef.current = progress >= 0.95;
           return;
         }
         if (msg.type === 'PARENT_CHILD_CHANGED' && msg.childId) {
@@ -584,6 +626,11 @@ export function PortalWebViewScreen({
             thirdPartyCookiesEnabled
             domStorageEnabled
             javaScriptEnabled
+            // Cache: disk cache'i tut ama HTML'i her yüklemede sunucuyla doğrula.
+            // Böylece güncelleme sonrası 0.3 sn eski versiya flaşı olmaz.
+            cacheEnabled={true}
+            cacheMode="LOAD_DEFAULT"
+            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/2.0.2`}
             scrollEnabled
             nestedScrollEnabled
             overScrollMode="always"
@@ -593,15 +640,44 @@ export function PortalWebViewScreen({
             allowsInlineMediaPlayback
             startInLoadingState={false}
             injectedJavaScriptBeforeContentLoaded={beforeLoadJs}
+            onScroll={Platform.OS === 'ios' ? handleWebViewNativeScroll : undefined}
             onMessage={handleMessage}
             onNavigationStateChange={handleNavChange}
             onShouldStartLoadWithRequest={handleShouldStartLoad}
-            onLoadStart={() => setIsLoading(true)}
+            onLoadStart={() => {
+              setIsLoading(true);
+              if (maskSafetyTimerRef.current) {
+                clearTimeout(maskSafetyTimerRef.current);
+                maskSafetyTimerRef.current = null;
+              }
+              // Reset hub dedup only when actually navigating to a DIFFERENT url,
+              // so a same-page onLoadEnd (e.g. hash change) never re-injects the hub.
+              lastHubInjectedRef.current = '';
+              setIsPageMaskVisible(true);
+            }}
             onLoadEnd={(syntheticEvent) => {
               setIsLoading(false);
               const loadedUrl = syntheticEvent?.nativeEvent?.url || liveUrlRef.current || initialUrl;
               liveUrlRef.current = loadedUrl;
               webViewRef.current?.injectJavaScript(buildInjectedAfterLoadScript(loadedUrl));
+              // Independent home hub injection (runs even if the main after-load script throws)
+              // Inject ONCE per navigation: repeated injections re-run module init and
+              // visibly restart the dashboard (double-reload flash on Home).
+              const hubJs = buildHomeHubScript(loadedUrl);
+              const hubKey = `${loadedUrl}|${hubJs.length}`;
+              if (hubKey !== lastHubInjectedRef.current) {
+                lastHubInjectedRef.current = hubKey;
+                webViewRef.current?.injectJavaScript(hubJs);
+              }
+              if (maskSafetyTimerRef.current) {
+                clearTimeout(maskSafetyTimerRef.current);
+              }
+              // Maske 900ms yerine MOBILE_UI_READY'ye kadar kalir; bu guvenlik suresi
+              // yalnizca script sessizce patlarsa devreye girer (eski sayfa flaşını önler).
+              maskSafetyTimerRef.current = setTimeout(() => {
+                setIsPageMaskVisible(false);
+                maskSafetyTimerRef.current = null;
+              }, 3000);
               if (heroMeasuredHeight > 100) {
                 syncHeroPaddingToWeb(heroMeasuredHeight);
                 setTimeout(() => syncHeroPaddingToWeb(heroMeasuredHeight), 150);
@@ -610,12 +686,29 @@ export function PortalWebViewScreen({
             }}
             onError={() => {
               setIsLoading(false);
+              hidePageMask();
               setHasError(true);
             }}
           />
         )}
 
-        {(isLoading || isDownloading) && !hasError && (
+        {isPageMaskVisible && !hasError && !isLoginRequired && !noRoleState && (
+          <View
+            pointerEvents="auto"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundColor: isDark ? BRAND_COLORS.surfaceDark : '#F4F6FB',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 18,
+              },
+            ]}>
+            <ActivityIndicator size="large" color={BRAND_COLORS.royal} />
+          </View>
+        )}
+
+        {(isLoading || isDownloading) && !isPageMaskVisible && !hasError && (
           <View pointerEvents="none" style={styles.loadingBar}>
             <ActivityIndicator size="small" color={BRAND_COLORS.royal} />
           </View>

@@ -3,8 +3,11 @@ import { useColorScheme } from 'react-native';
 import {
   BRAND_COLORS,
   isAdmissionsRole,
+  isHrRole,
+  isItRole,
   isParentRole,
   isStudentRole,
+  isTeacherRole,
   menuContainsUrl,
 } from '@/constants/portal';
 import { usePortal } from '@/context/PortalContext';
@@ -14,6 +17,9 @@ export default function AppTabs() {
   const isDark = scheme === 'dark';
   const { user, menu } = usePortal();
 
+  const isIt = isItRole(user.role, menu);
+  const isHr = isHrRole(user.role, menu);
+  const isTeacher = isTeacherRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isStudent = isStudentRole(user.role);
   const isParent = isParentRole(user.role);
@@ -22,7 +28,56 @@ export default function AppTabs() {
     !isStudent &&
     !isParent &&
     !isAdmissions &&
-    (menu.length === 0 ? true : menuContainsUrl(menu, '/operations/attendance'));
+    !isHr &&
+    !isIt &&
+    (isTeacher || (menu.length === 0 ? true : menuContainsUrl(menu, '/operations/attendance')));
+
+  // Tab 2 (schedule)
+  const tab2Label = isIt ? 'Tiketlər' : isHr ? 'İşçilər' : isAdmissions ? 'Şagirdlər' : 'Cədvəl';
+  const tab2Sf = (isIt
+    ? { default: 'ticket', selected: 'ticket.fill' }
+    : isHr || isAdmissions
+      ? { default: 'person.3', selected: 'person.3.fill' }
+      : { default: 'calendar', selected: 'calendar' }) as { default: any; selected: any };
+  const tab2Md = (isIt ? 'support_agent' : isHr || isAdmissions ? 'groups' : 'calendar_month') as any;
+
+  // Tab 3 (journal)
+  const tab3Label = isIt
+    ? 'Bildirişlər'
+    : isHr
+      ? 'Müqavilələr'
+      : isAdmissions
+        ? 'Qəbul'
+        : canAccessJournal
+          ? 'Jurnal'
+          : 'Qeydlər';
+  const tab3Sf = (isIt
+    ? { default: 'bell', selected: 'bell.fill' }
+    : isHr
+      ? { default: 'doc.text', selected: 'doc.text.fill' }
+      : isAdmissions
+        ? { default: 'person.badge.plus', selected: 'person.badge.plus' }
+        : canAccessJournal
+          ? { default: 'checklist', selected: 'checklist' }
+          : { default: 'note.text', selected: 'note.text' }) as { default: any; selected: any };
+  const tab3Md = (isIt ? 'notifications' : isHr ? 'description' : isAdmissions ? 'how_to_reg' : canAccessJournal ? 'fact_check' : 'description') as any;
+
+  // Tab 4 (assignments)
+  const tab4Label = isIt
+    ? 'Profil'
+    : isHr
+      ? 'Davamiyyət'
+      : isAdmissions
+        ? 'Valideynlər'
+        : 'Tapşırıqlar';
+  const tab4Sf = (isIt
+    ? { default: 'person.circle', selected: 'person.circle.fill' }
+    : isHr
+      ? { default: 'checklist', selected: 'checklist' }
+      : isAdmissions
+        ? { default: 'person.2', selected: 'person.2.fill' }
+        : { default: 'doc.text', selected: 'doc.text.fill' }) as { default: any; selected: any };
+  const tab4Md = (isIt ? 'account_circle' : isHr ? 'fact_check' : isAdmissions ? 'family_restroom' : 'assignment') as any;
 
   return (
     <NativeTabs
@@ -42,47 +97,18 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="schedule">
-        <NativeTabs.Trigger.Label>
-          {isAdmissions ? 'Şagirdlər' : 'Cədvəl'}
-        </NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={
-            isAdmissions
-              ? { default: 'person.3', selected: 'person.3.fill' }
-              : { default: 'calendar', selected: 'calendar' }
-          }
-          md={isAdmissions ? 'groups' : 'calendar_month'}
-        />
+        <NativeTabs.Trigger.Label>{tab2Label}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={tab2Sf} md={tab2Md} />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="journal">
-        <NativeTabs.Trigger.Label>
-          {isAdmissions ? 'Qəbul' : canAccessJournal ? 'Jurnal' : 'Qeydlər'}
-        </NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={
-            isAdmissions
-              ? { default: 'person.badge.plus', selected: 'person.badge.plus' }
-              : canAccessJournal
-                ? { default: 'checklist', selected: 'checklist' }
-                : { default: 'note.text', selected: 'note.text' }
-          }
-          md={isAdmissions ? 'how_to_reg' : canAccessJournal ? 'fact_check' : 'description'}
-        />
+        <NativeTabs.Trigger.Label>{tab3Label}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={tab3Sf} md={tab3Md} />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="assignments">
-        <NativeTabs.Trigger.Label>
-          {isAdmissions ? 'Valideynlər' : 'Tapşırıqlar'}
-        </NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={
-            isAdmissions
-              ? { default: 'person.2', selected: 'person.2.fill' }
-              : { default: 'doc.text', selected: 'doc.text.fill' }
-          }
-          md={isAdmissions ? 'family_restroom' : 'assignment'}
-        />
+        <NativeTabs.Trigger.Label>{tab4Label}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={tab4Sf} md={tab4Md} />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="settings">

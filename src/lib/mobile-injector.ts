@@ -25,9 +25,20 @@ import { LIBRARY_MOBILE_CSS, LIBRARY_MOBILE_JS } from '@/lib/modules/library-mob
 import { PARENT_CONTRACTS_MOBILE_CSS, PARENT_CONTRACTS_MOBILE_JS } from '@/lib/modules/parent-contracts-mobile';
 import { NOTIFICATIONS_MOBILE_CSS, NOTIFICATIONS_MOBILE_JS } from '@/lib/modules/notifications-mobile';
 import { ADMISSIONS_HOME_MOBILE_CSS, ADMISSIONS_HOME_MOBILE_JS } from '@/lib/modules/admissions-home-mobile';
+import { HR_HOME_MOBILE_CSS, HR_HOME_MOBILE_JS } from '@/lib/modules/hr-home-mobile';
+import { TEACHER_HOME_MOBILE_CSS, TEACHER_HOME_MOBILE_JS } from '@/lib/modules/teacher-home-mobile';
 import { MEDICAL_MOBILE_CSS, MEDICAL_MOBILE_JS } from '@/lib/modules/medical-mobile';
 import { EXAMS_MOBILE_CSS, EXAMS_MOBILE_JS } from '@/lib/modules/exams-mobile';
 import { TICKETS_MOBILE_CSS, TICKETS_MOBILE_JS } from '@/lib/modules/tickets-mobile';
+import { STRUCTURE_MOBILE_CSS, STRUCTURE_MOBILE_JS } from '@/lib/modules/structure-mobile';
+import { DOCUMENTS_MOBILE_CSS, DOCUMENTS_MOBILE_JS } from '@/lib/modules/documents-mobile';
+import { ATTENDANCE_MOBILE_CSS, ATTENDANCE_MOBILE_JS } from '@/lib/modules/attendance-mobile';
+import { DYNAMIC_SECTIONS_MOBILE_CSS, DYNAMIC_SECTIONS_MOBILE_JS } from '@/lib/modules/dynamic-sections-mobile';
+import { SYSTEM_ADMIN_MOBILE_CSS, SYSTEM_ADMIN_MOBILE_JS } from '@/lib/modules/system-admin-mobile';
+import { FINAL_GRADING_MOBILE_CSS, FINAL_GRADING_MOBILE_JS } from '@/lib/modules/final-grading-mobile';
+import { CURRICULUM_MOBILE_CSS, CURRICULUM_MOBILE_JS } from '@/lib/modules/curriculum-mobile';
+import { IT_HOME_MOBILE_CSS, IT_HOME_MOBILE_JS } from '@/lib/modules/it-home-mobile';
+import { TEACHERS_MOBILE_CSS, TEACHERS_MOBILE_JS } from '@/lib/modules/teachers-mobile';
 
 export const MOBILE_CUSTOM_CSS = `
   /* Hide web chrome — replaced by native Liquid Glass tabs, native header/hero, and native drawer */
@@ -53,6 +64,18 @@ export const MOBILE_CUSTOM_CSS = `
     left: -9999px !important;
   }
 
+  :root {
+    --idrak-tab-clearance: 26px;
+    --idrak-page-bottom: 82px;
+    --idrak-fab-bottom: 18px;
+  }
+
+  html.idrak-ios {
+    --idrak-tab-clearance: calc(108px + env(safe-area-inset-bottom, 20px));
+    --idrak-page-bottom: calc(128px + env(safe-area-inset-bottom, 20px));
+    --idrak-fab-bottom: calc(104px + env(safe-area-inset-bottom, 20px));
+  }
+
   /* Clean Flutter-like light canvas + smooth single-container scroll */
   html,
   body {
@@ -69,6 +92,8 @@ export const MOBILE_CUSTOM_CSS = `
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   }
 
+  /* IMPORTANT (iOS WKWebView): Do NOT put -webkit-overflow-scrolling: touch on layout wrappers
+     because it creates a stacking context that traps nested Bootstrap .modal elements BEHIND .modal-backdrop! */
   #layout-wrapper,
   .main-content,
   .container-fluid,
@@ -80,11 +105,10 @@ export const MOBILE_CUSTOM_CSS = `
     min-height: 0 !important;
     max-height: none !important;
     overflow-y: visible !important;
-    -webkit-overflow-scrolling: touch !important;
   }
 
   .page-content {
-    padding: 8px 10px 76px 10px !important;
+    padding: 8px 10px var(--idrak-page-bottom) 10px !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
@@ -147,7 +171,7 @@ export const MOBILE_CUSTOM_CSS = `
         because NativeDashboardHero sits as an absolute GPU-animated overlay above /panel */
   .page-content.dashboard-page {
     padding-top: var(--idrak-hero-h, 268px) !important;
-    padding-bottom: 92px !important;
+    padding-bottom: var(--idrak-page-bottom) !important;
   }
 
   .dashboard-page .dash-hero-banner {
@@ -2112,6 +2136,41 @@ export const MOBILE_CUSTOM_CSS = `
   }
 
   /* Mobile-friendly modals & right-side drawer forms (#cerate-modal) */
+  /* CRITICAL iOS WKWebView FIX: Never allow .modal-backdrop to sit above or block taps on .modal! */
+  .modal-backdrop,
+  .modal-backdrop.fade,
+  .modal-backdrop.show {
+    z-index: 100010 !important;
+    pointer-events: none !important;
+  }
+
+  .modal,
+  .modal.fade,
+  .modal.show,
+  #cerate-modal {
+    z-index: 100020 !important;
+    pointer-events: auto !important;
+  }
+
+  .modal .modal-dialog,
+  .modal .modal-content,
+  .modal .modal-header,
+  .modal .modal-body,
+  .modal .modal-footer {
+    pointer-events: auto !important;
+  }
+
+  .select2-container--open,
+  .select2-dropdown,
+  .flatpickr-calendar,
+  .datepicker {
+    z-index: 100030 !important;
+  }
+
+  .swal2-container {
+    z-index: 100040 !important;
+  }
+
   .modal-content {
     border-radius: 22px !important;
     border: none !important;
@@ -2125,17 +2184,26 @@ export const MOBILE_CUSTOM_CSS = `
     height: 100% !important;
     height: 100vh !important;
     height: 100dvh !important;
+    transform: none !important;
+    -webkit-transform: none !important;
+    z-index: 99991 !important;
   }
 
   .modal-dialog.modal-right-side .modal-content {
     border-radius: 0 !important;
     background: #F4F6FB !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
   }
 
   .modal-dialog.modal-right-side .modal-header {
     background: #FFFFFF !important;
     padding: 14px 16px !important;
     border-bottom: 1px solid #E2E8F0 !important;
+    flex-shrink: 0 !important;
   }
 
   .modal-dialog.modal-right-side .modal-title {
@@ -2144,8 +2212,17 @@ export const MOBILE_CUSTOM_CSS = `
     color: #0F172A !important;
   }
 
-  .modal-dialog.modal-right-side .modal-body {
-    padding: 14px 14px 24px 14px !important;
+  .modal-dialog.modal-right-side .modal-body,
+  #cerate-modal .modal-body,
+  #cerate-modal #form-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 14px 14px 36px 14px !important;
     background: #F4F6FB !important;
   }
 
@@ -2170,15 +2247,49 @@ export const MOBILE_CUSTOM_CSS = `
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom)) 16px !important;
     display: flex !important;
     gap: 10px !important;
+    flex-shrink: 0 !important;
+  }
+
+  html.idrak-ios .modal-dialog.modal-right-side .modal-footer {
+    padding: 12px 16px calc(96px + env(safe-area-inset-bottom, 20px)) 16px !important;
+  }
+
+  html.idrak-ios .modal-dialog:not(.modal-right-side) {
+    margin-bottom: calc(96px + env(safe-area-inset-bottom, 20px)) !important;
   }
 
   /* Unfix bottom floating bars when iOS software keyboard is active so inputs remain visible */
   body.keyboard-open .idrak-employee-save-bar,
   body.keyboard-open .iedm-bottom-bar,
-  body.keyboard-open .modal-dialog.modal-right-side .modal-footer {
+  body.keyboard-open .modal-dialog.modal-right-side .modal-footer,
+  html.idrak-ios body.keyboard-open .modal-dialog.modal-right-side .modal-footer {
     position: static !important;
     box-shadow: none !important;
     padding-bottom: 14px !important;
+  }
+
+  /* Global iOS Liquid Glass Tab Bar clearance for ALL module bottom sheets & fixed bars */
+  html.idrak-ios .ist-sheet-body,
+  html.idrak-ios #idrak-parent-sheet,
+  html.idrak-ios #idrak-employee-sheet,
+  html.idrak-ios #idrak-club-sheet,
+  html.idrak-ios #idrak-ex-sheet,
+  html.idrak-ios #idrak-med-sheet,
+  html.idrak-ios .itk-sheet-body,
+  html.idrak-ios .idm-sheet-body,
+  html.idrak-ios .adm-sheet,
+  html.idrak-ios .clm-sheet,
+  html.idrak-ios .clm-sheet-body,
+  html.idrak-ios .grm-sheet,
+  html.idrak-ios .txm-sheet,
+  html.idrak-ios #idrak-gpa-modal-backdrop > div,
+  html.idrak-ios #idrak-att-modal-backdrop > div {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom, 20px)) !important;
+  }
+
+  html.idrak-ios .idrak-employee-save-bar,
+  html.idrak-ios .iedm-bottom-bar {
+    bottom: calc(92px + env(safe-area-inset-bottom, 20px)) !important;
   }
 
   .modal-dialog.modal-right-side .modal-footer .btn {
@@ -2260,14 +2371,15 @@ export const MOBILE_CUSTOM_CSS = `
     padding: 8px 16px !important;
   }
 
-  /* AI Assistant floating button neatly tucked at WebView bottom-right */
+  /* AI Assistant floating button cleanly above iOS Liquid Glass Tab Bar */
   #ai-assistant-toggle,
   .ai-assistant-fab,
   .ai-widget-button,
   #idrak-ai-trigger-container {
-    bottom: 18px !important;
+    bottom: var(--idrak-fab-bottom) !important;
     right: 14px !important;
     transform: scale(0.84) !important;
+    z-index: 9990 !important;
   }
 
   /* =========================================================
@@ -2595,9 +2707,11 @@ const ANTI_FLASH_CSS = `
   }
   html:not(.idrak-v2-ready) body {
     opacity: 0 !important;
+    visibility: hidden !important;
   }
   html.idrak-v2-ready body {
     opacity: 1 !important;
+    visibility: visible !important;
     transition: opacity 0.14s ease-out !important;
   }
 `;
@@ -2621,6 +2735,9 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/academic/students') && !p.includes('/admissions'), css: STUDENTS_MOBILE_CSS, js: STUDENTS_MOBILE_JS },
   { match: (p) => p.includes('/admissions'), css: ADMISSIONS_MOBILE_CSS, js: ADMISSIONS_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: ADMISSIONS_HOME_MOBILE_CSS, js: ADMISSIONS_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: HR_HOME_MOBILE_CSS, js: HR_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: TEACHER_HOME_MOBILE_CSS, js: TEACHER_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: IT_HOME_MOBILE_CSS, js: IT_HOME_MOBILE_JS },
   { match: (p) => p.includes('/academic/parents'), css: PARENTS_MOBILE_CSS, js: PARENTS_MOBILE_JS },
   { match: (p) => p.includes('/finance') || p.includes('/invoice') || p.includes('/payment') || p.includes('/contract'), css: FINANCE_MOBILE_CSS, js: FINANCE_MOBILE_JS },
   { match: (p) => p.includes('/contract') || p.includes('/finance') || p.includes('/parent'), css: PARENT_CONTRACTS_MOBILE_CSS, js: PARENT_CONTRACTS_MOBILE_JS },
@@ -2628,7 +2745,7 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/transition'), css: TRANSITIONS_MOBILE_CSS, js: TRANSITIONS_MOBILE_JS },
   { match: (p) => p.includes('/graduation'), css: GRADUATIONS_MOBILE_CSS, js: GRADUATIONS_MOBILE_JS },
   { match: (p) => p.includes('/classes'), css: CLASSES_MOBILE_CSS, js: CLASSES_MOBILE_JS },
-  { match: (p) => p.includes('/attendance') || p.includes('/journal'), css: JOURNAL_MOBILE_CSS, js: JOURNAL_MOBILE_JS },
+  { match: (p) => (p.includes('/operations/attendance') || p.includes('/journal') || (p.includes('/attendance') && !p.includes('/attendances'))), css: JOURNAL_MOBILE_CSS, js: JOURNAL_MOBILE_JS },
   { match: (p) => p.includes('/scheduling') || p.includes('/schedules') || p.includes('/academic/lesson'), css: SCHEDULE_MOBILE_CSS, js: SCHEDULE_MOBILE_JS },
   { match: (p) => p.includes('/parallel'), css: PARALLEL_LESSONS_MOBILE_CSS, js: PARALLEL_LESSONS_MOBILE_JS },
   { match: (p) => p.includes('/assignment'), css: ASSIGNMENTS_MOBILE_CSS, js: ASSIGNMENTS_MOBILE_JS },
@@ -2639,6 +2756,14 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/medical') || p.includes('/ambulatory-requests'), css: MEDICAL_MOBILE_CSS, js: MEDICAL_MOBILE_JS },
   { match: (p) => p.includes('/exams') || p.includes('/results') || p.includes('show-booklet') || p.includes('generate-booklet'), css: EXAMS_MOBILE_CSS, js: EXAMS_MOBILE_JS },
   { match: (p) => p.includes('/tickets'), css: TICKETS_MOBILE_CSS, js: TICKETS_MOBILE_JS },
+  { match: (p) => p.includes('/structure/structures') || p.includes('/structure/positions') || p.includes('/structure/staffing_tables'), css: STRUCTURE_MOBILE_CSS, js: STRUCTURE_MOBILE_JS },
+  { match: (p) => p.includes('/contracts') || p.includes('/employee_documents') || p.includes('/document_types') || p.includes('/document_templates'), css: DOCUMENTS_MOBILE_CSS, js: DOCUMENTS_MOBILE_JS },
+  { match: (p) => p.includes('/attendances') || p.includes('/teqvim'), css: ATTENDANCE_MOBILE_CSS, js: ATTENDANCE_MOBILE_JS },
+  { match: (p) => p.includes('/field_groups') || p.includes('/fields') || p.includes('/field_values'), css: DYNAMIC_SECTIONS_MOBILE_CSS, js: DYNAMIC_SECTIONS_MOBILE_JS },
+  { match: (p) => p.includes('/admins') || p.includes('/file-logs'), css: SYSTEM_ADMIN_MOBILE_CSS, js: SYSTEM_ADMIN_MOBILE_JS },
+  { match: (p) => p.includes('/operations/grading') || p.includes('/grading/final') || (p.includes('/grading') && !p.includes('/fields')), css: FINAL_GRADING_MOBILE_CSS, js: FINAL_GRADING_MOBILE_JS },
+  { match: (p) => p.includes('/curriculum'), css: CURRICULUM_MOBILE_CSS, js: CURRICULUM_MOBILE_JS },
+  { match: (p) => (p.includes('/academic/teachers/teachers') || (p.includes('/academic/teachers') && !p.includes('/classes') && !p.includes('/curriculum'))) && !p.includes('/statistics'), css: TEACHERS_MOBILE_CSS, js: TEACHERS_MOBILE_JS },
 ];
 
 function extractPathname(url?: string): string {
@@ -2738,6 +2863,47 @@ export function buildInjectedBeforeLoadScript(): string {
           if (pName.indexOf('/tickets') !== -1) {
             document.documentElement.classList.add('idrak-tickets-route');
           }
+          if (pName.indexOf('/structure/structures') !== -1 || pName.indexOf('/structure/positions') !== -1 || pName.indexOf('/structure/staffing_tables') !== -1) {
+            document.documentElement.classList.add('idrak-structure-route');
+          }
+          if (pName.indexOf('/contracts') !== -1 || pName.indexOf('/employee_documents') !== -1 || pName.indexOf('/document_types') !== -1 || pName.indexOf('/document_templates') !== -1) {
+            document.documentElement.classList.add('idrak-documents-route');
+          }
+          if (pName.indexOf('/attendances') !== -1 || pName.indexOf('/teqvims') !== -1 || pName.indexOf('/teqvim_days') !== -1) {
+            document.documentElement.classList.add('idrak-attendance-route');
+          }
+          if (pName.indexOf('/field_groups') !== -1 || pName.indexOf('/fields') !== -1 || pName.indexOf('/field_values') !== -1) {
+            document.documentElement.classList.add('idrak-dynamic-route');
+          }
+          if (pName.indexOf('/admins') !== -1 || pName.indexOf('/file-logs') !== -1) {
+            document.documentElement.classList.add('idrak-admin-roles-route');
+          }
+          if (pName.indexOf('/operations/grading') !== -1 || pName.indexOf('/grading/final') !== -1 || (pName.indexOf('/grading') !== -1 && pName.indexOf('/fields') === -1)) {
+            document.documentElement.classList.add('idrak-final-grading-route');
+          }
+          if (pName.indexOf('/curriculum') !== -1) {
+            document.documentElement.classList.add('idrak-curriculum-route');
+          }
+          if (pName.indexOf('/academic/teachers/teachers') !== -1 || (pName.indexOf('/academic/teachers') !== -1 && pName.indexOf('/classes') === -1)) {
+            document.documentElement.classList.add('idrak-teachers-route');
+          }
+          if (pName.indexOf('/academic/teachers/teachers') !== -1 && pName.indexOf('/profile') !== -1) {
+            document.documentElement.classList.add('idrak-teacher-profile-route');
+          }
+          if (pName.indexOf('/academic/operations/attendance') !== -1 || (pName.indexOf('/attendance') !== -1 && pName.indexOf('/attendances') === -1)) {
+            document.documentElement.classList.add('idrak-journal-route');
+          }
+          if (pName.indexOf('/attendance/show') !== -1) {
+            document.documentElement.classList.add('idrak-journal-show-route');
+          }
+        } catch (e) {}
+
+        try {
+          var uaStr = navigator.userAgent || '';
+          var isIosDevice = /iPhone|iPad|iPod/i.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (isIosDevice) {
+            document.documentElement.classList.add('idrak-ios');
+          }
         } catch (e) {}
 
         var ensureViewport = function() {
@@ -2798,6 +2964,25 @@ export function buildInjectedBeforeLoadScript(): string {
         setTimeout(function() {
           document.documentElement.classList.add('idrak-v2-ready');
         }, 1600);
+      } catch (e) {}
+    })();
+    true;
+  `;
+}
+
+export function buildHomeHubScript(currentUrl?: string): string {
+  const path = extractPathname(currentUrl).replace(/\/+$/, '');
+  if (path !== '/panel' && path !== '/panel/dashboard' && path !== '') {
+    return 'true;';
+  }
+  return `
+    (function() {
+      // Idempotent: re-running the hub re-initializes modules and makes the
+      // dashboard visibly "restart". Guard with a per-navigation flag.
+      if (window.__idmHubApplied === 'v2') return;
+      window.__idmHubApplied = 'v2';
+      try {
+        ${IT_HOME_MOBILE_JS}
       } catch (e) {}
     })();
     true;
@@ -2973,6 +3158,9 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
         // 5. Extract User Profile, Notification Count & Available Role/Guard Switch Options
         var nameEl = document.querySelector('#page-header-user-dropdown span.fw-semibold, .vertical-menu h6');
         var roleEl = document.querySelector('#page-header-user-dropdown small, .vertical-menu small');
+        if (roleEl && roleEl.textContent) {
+          window.__IDRAK_USER_ROLE = roleEl.textContent.trim();
+        }
         var notifBadge = document.querySelector('#page-header-notifications-dropdown .badge, .noti-icon .badge');
         var unreadCount = 0;
         if (notifBadge) {
@@ -4547,16 +4735,86 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
         ${matched.js}
 
     // Reveal page smoothly ONLY after all mobile module cards have replaced desktop tables (zero 0.2s flash!)
+    // Zero-Flash Reveal: wait for injected module CSS + DOM shell transforms to paint before revealing body
     try {
-      requestAnimationFrame(function() {
+      var revealMobileReady = function() {
         document.documentElement.classList.add('idrak-v2-ready');
-      });
+        try {
+          if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'MOBILE_UI_READY' }));
+          }
+        } catch (me) {}
+      };
+      setTimeout(function() {
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(function() {
+            requestAnimationFrame(revealMobileReady);
+          });
+        } else {
+          revealMobileReady();
+        }
+      }, 40);
     } catch (e) {
       document.documentElement.classList.add('idrak-v2-ready');
+      try {
+        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'MOBILE_UI_READY' }));
+        }
+      } catch (me2) {}
     }
 
-        // Reveal styled page cleanly
-        document.documentElement.classList.add('idrak-v2-ready');
+        // 6e. CRITICAL iOS WKWebView Modal Fix:
+        // Hoist all Bootstrap .modal elements directly onto document.body so they NEVER get trapped
+        // inside a stacking context behind .modal-backdrop (the "dark curtain blocking taps" bug on iOS).
+        if (!window.__idrakModalHoistBound) {
+          window.__idrakModalHoistBound = true;
+          var hoistAllModals = function() {
+            try {
+              if (!document.body) return;
+              var modals = document.querySelectorAll('.modal');
+              for (var mi = 0; mi < modals.length; mi++) {
+                var m = modals[mi];
+                if (m && m.parentElement !== document.body) {
+                  document.body.appendChild(m);
+                }
+                if (m) {
+                  m.style.setProperty('z-index', '100020', 'important');
+                  m.style.setProperty('pointer-events', 'auto', 'important');
+                }
+              }
+              var backdrops = document.querySelectorAll('.modal-backdrop');
+              for (var bi = 0; bi < backdrops.length; bi++) {
+                backdrops[bi].style.setProperty('z-index', '100010', 'important');
+                backdrops[bi].style.setProperty('pointer-events', 'none', 'important');
+              }
+            } catch (e) {}
+          };
+          hoistAllModals();
+          setTimeout(hoistAllModals, 350);
+          setTimeout(hoistAllModals, 1000);
+          document.addEventListener('show.bs.modal', function(ev) {
+            try {
+              var m = ev && ev.target;
+              if (m && document.body && m.parentElement !== document.body) {
+                document.body.appendChild(m);
+              }
+            } catch (e) {}
+            hoistAllModals();
+            setTimeout(hoistAllModals, 60);
+          }, true);
+          document.addEventListener('shown.bs.modal', function() {
+            hoistAllModals();
+            setTimeout(hoistAllModals, 80);
+          }, true);
+          document.addEventListener('click', function(ev) {
+            var t = ev.target && ev.target.closest ? ev.target.closest('#open-create-modal, .open_modal, [data-bs-toggle="modal"], .edit-record, .btn-edit') : null;
+            if (t) {
+              hoistAllModals();
+              setTimeout(hoistAllModals, 120);
+              setTimeout(hoistAllModals, 450);
+            }
+          }, true);
+        }
 
         // 7. Intercept file downloads & keep internal target="_blank" portal links inside app
         if (!window.__idrakDownloadBound) {
