@@ -2,6 +2,7 @@ const {
   withAppBuildGradle,
   withAndroidManifest,
   withGradleProperties,
+  withStringsXml,
 } = require('expo/config-plugins');
 
 /**
@@ -97,6 +98,16 @@ if (keystorePropertiesFile.exists()) {
       existing.value = 'true';
     } else {
       cfg.modResults.push({ type: 'property', key, value: 'true' });
+    }
+    return cfg;
+  });
+
+  // 4. Preserve Turkish/Azerbaijani display name "İdrak Liseyi" on Android home screen
+  config = withStringsXml(config, (cfg) => {
+    const strings = cfg.modResults.resources.string || [];
+    const appName = strings.find((s) => s.$?.name === 'app_name');
+    if (appName) {
+      appName._ = 'İdrak Liseyi';
     }
     return cfg;
   });
