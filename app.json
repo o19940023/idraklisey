@@ -2,7 +2,7 @@
   "expo": {
     "name": "Idrak Liseyi",
     "slug": "ramiz",
-    "version": "2.0.3",
+    "version": "2.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "idrakliseyi",
@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "az.idrak.liseyi",
       "appleTeamId": "W24294ZD96",
-      "buildNumber": "54",
+      "buildNumber": "55",
       "supportsTablet": true,
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -65,7 +65,7 @@
     },
     "android": {
       "package": "az.idrak.liseyi",
-      "versionCode": 54,
+      "versionCode": 55,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",

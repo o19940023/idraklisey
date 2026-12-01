@@ -190,7 +190,7 @@ export function PortalWebViewScreen({
   // Yeni tətbiq versiyasında (məs: 2.0.2 -> 2.0.3) köhnə WebView keşini yalnız 1 dəfə təmizlə
   useEffect(() => {
     if (!listenToDrawerNav) return;
-    const ver = `${Constants.expoConfig?.version || '2.0.3'}-${Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || '54'}`;
+    const ver = `${Constants.expoConfig?.version || '2.0.4'}-${Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || '55'}`;
     const cacheKey = 'idrak_webview_cache_ver';
     (async () => {
       try {
@@ -657,7 +657,7 @@ export function PortalWebViewScreen({
             // Cache: JS/CSS assetlərini keşdə saxla ki, səhifə keçidləri ani və stabil işləsin.
             cacheEnabled={true}
             cacheMode="LOAD_DEFAULT"
-            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/2.0.3`}
+            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/${Constants.expoConfig?.version || '2.0.4'}`}
             scrollEnabled
             nestedScrollEnabled
             overScrollMode="always"

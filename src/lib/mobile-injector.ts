@@ -48,6 +48,7 @@ import { CURRICULUM_MOBILE_CSS, CURRICULUM_MOBILE_JS } from '@/lib/modules/curri
 import { IT_HOME_MOBILE_CSS, IT_HOME_MOBILE_JS } from '@/lib/modules/it-home-mobile';
 import { SINIF_REHBERI_HOME_MOBILE_CSS, SINIF_REHBERI_HOME_MOBILE_JS } from '@/lib/modules/sinif-rehberi-home-mobile';
 import { DIREKTOR_MUAVINI_HOME_MOBILE_CSS, DIREKTOR_MUAVINI_HOME_MOBILE_JS } from '@/lib/modules/direktor-muavini-home-mobile';
+import { DIREKTOR_HOME_MOBILE_CSS, DIREKTOR_HOME_MOBILE_JS } from '@/lib/modules/direktor-home-mobile';
 import { FINANCE_HOME_MOBILE_CSS, FINANCE_HOME_MOBILE_JS } from '@/lib/modules/finance-home-mobile';
 import { TEACHERS_MOBILE_CSS, TEACHERS_MOBILE_JS } from '@/lib/modules/teachers-mobile';
 import { ATTENDANCE_STATS_MOBILE_CSS, ATTENDANCE_STATS_MOBILE_JS } from '@/lib/modules/attendance-statistics-mobile';
@@ -2756,6 +2757,7 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: TEACHER_HOME_MOBILE_CSS, js: TEACHER_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: SINIF_REHBERI_HOME_MOBILE_CSS, js: SINIF_REHBERI_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: DIREKTOR_MUAVINI_HOME_MOBILE_CSS, js: DIREKTOR_MUAVINI_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: DIREKTOR_HOME_MOBILE_CSS, js: DIREKTOR_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: FINANCE_HOME_MOBILE_CSS, js: FINANCE_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: IT_HOME_MOBILE_CSS, js: IT_HOME_MOBILE_JS },
   { match: (p) => p.includes('/academic/parents'), css: PARENTS_MOBILE_CSS, js: PARENTS_MOBILE_JS },
@@ -3012,6 +3014,7 @@ export function buildHomeHubScript(currentUrl?: string): string {
         ${IT_HOME_MOBILE_JS}
         ${SINIF_REHBERI_HOME_MOBILE_JS}
         ${DIREKTOR_MUAVINI_HOME_MOBILE_JS}
+        ${DIREKTOR_HOME_MOBILE_JS}
         ${FINANCE_HOME_MOBILE_JS}
         ${ADMISSIONS_SPECIALIST_HOME_MOBILE_JS}
         ${LIBRARY_HOME_MOBILE_JS}

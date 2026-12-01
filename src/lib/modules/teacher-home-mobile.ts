@@ -521,7 +521,8 @@ export const TEACHER_HOME_MOBILE_JS = `
       roleNorm.indexOf('sinif rehber') !== -1 ||
       roleNorm.indexOf('homeroom') !== -1 ||
       roleNorm.indexOf('muavin') !== -1 ||
-      roleNorm.indexOf('direktor m') !== -1 ||
+      roleNorm.indexOf('direktor') !== -1 ||
+      roleNorm.indexOf('director') !== -1 ||
       roleNorm.indexOf('xezinedar') !== -1 ||
       roleNorm.indexOf('xəzinədar') !== -1 ||
       roleNorm.indexOf('muhasib') !== -1 ||
