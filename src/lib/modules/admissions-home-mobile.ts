@@ -654,7 +654,7 @@ export const ADMISSIONS_HOME_MOBILE_CSS = `
   }
 
   .idm-sheet-body {
-    padding: 14px 16px 26px !important;
+    padding: 14px 16px calc(104px + env(safe-area-inset-bottom, 0px)) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     flex: 1 !important;
@@ -821,12 +821,16 @@ export const ADMISSIONS_HOME_MOBILE_JS = `
     if (!dash) return;
 
     var roleEl = document.querySelector('#page-header-user-dropdown small, .vertical-menu small');
-    var roleTxt = roleEl ? (roleEl.textContent || '').toLowerCase() : '';
-    var isAdmissions = roleTxt.indexOf('qəbul') !== -1
+    var roleTxt = String(window.__IDRAK_USER_ROLE || (roleEl ? roleEl.textContent : '') || '').toLowerCase();
+    var isSpecialistRole = roleTxt.indexOf('mütəxəssis') !== -1
+      || roleTxt.indexOf('mutexessis') !== -1
+      || roleTxt.indexOf('mütexessis') !== -1
+      || roleTxt.indexOf('specialist') !== -1;
+    var isAdmissions = !isSpecialistRole && (roleTxt.indexOf('qəbul') !== -1
       || roleTxt.indexOf('qebul') !== -1
       || roleTxt.indexOf('valideynlərlə') !== -1
       || roleTxt.indexOf('valideynlerle') !== -1
-      || roleTxt.indexOf('admission') !== -1;
+      || roleTxt.indexOf('admission') !== -1);
     if (!isAdmissions) return;
 
     var origin = window.location.origin;

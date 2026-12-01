@@ -17,6 +17,8 @@ export const PORTAL_URLS = {
   parents: `${PORTAL_BASE_URL}/panel/academic/parents`,
   invoices: `${PORTAL_BASE_URL}/panel/academic/finance/student-invoices`,
   payments: `${PORTAL_BASE_URL}/panel/academic/finance/student-payments`,
+  generalLedger: `${PORTAL_BASE_URL}/panel/academic/finance/general-ledger`,
+  bankAccounts: `${PORTAL_BASE_URL}/panel/academic/finance/dictionary/bank-accounts`,
   tickets: `${PORTAL_BASE_URL}/panel/tickets`,
   notifications: `${PORTAL_BASE_URL}/panel/notifications`,
   profile: `${PORTAL_BASE_URL}/panel/profile`,
@@ -112,8 +114,39 @@ export function isItRole(role: string, menu: DrawerMenuItem[] = []): boolean {
   return false;
 }
 
+export function isFinanceRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  const r = (role || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (r && !r.includes('super')) {
+    if (
+      r.includes('xezinedar') ||
+      r.includes('xəzinədar') ||
+      r.includes('kassir') ||
+      r.includes('cashier') ||
+      r.includes('treasurer') ||
+      r.includes('muhasib') ||
+      r.includes('mühasib')
+    ) {
+      return true;
+    }
+  }
+  if (
+    menu.length > 0 &&
+    menuContainsUrl(menu, '/general-ledger') &&
+    !menuContainsUrl(menu, '/operations/attendance') &&
+    !menuContainsUrl(menu, '/employee/employees') &&
+    !menuContainsUrl(menu, '/admins/roles')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function isHrRole(role: string, menu: DrawerMenuItem[] = []): boolean {
-  if (isItRole(role, menu)) return false;
+  if (isItRole(role, menu) || isFinanceRole(role, menu)) return false;
   const r = (role || '').trim().toLowerCase();
   if (
     r === 'hr' ||
@@ -137,10 +170,13 @@ export function isHrRole(role: string, menu: DrawerMenuItem[] = []): boolean {
 }
 
 export function isTeacherRole(role: string, menu: DrawerMenuItem[] = []): boolean {
-  if (isAdmissionsRole(role, menu) || isStudentRole(role) || isParentRole(role) || isHrRole(role, menu) || isItRole(role, menu)) {
+  if (isAdmissionsRole(role, menu) || isStudentRole(role) || isParentRole(role) || isHrRole(role, menu) || isItRole(role, menu) || isFinanceRole(role, menu)) {
     return false;
   }
-  const r = (role || '').trim().toLowerCase();
+  const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (r.includes('sinif r') || r.includes('sinif rehber') || r.includes('homeroom')) {
+    return false;
+  }
   if (
     r.includes('müəllim') ||
     r.includes('muellim') ||

@@ -2,6 +2,7 @@ import React from 'react';
 import { PortalWebViewScreen } from '@/components/PortalWebViewScreen';
 import {
   isAdmissionsRole,
+  isFinanceRole,
   isHrRole,
   isItRole,
   isParentRole,
@@ -16,6 +17,7 @@ export default function JournalScreen() {
   const { user, menu, selectedChildId } = usePortal();
 
   const isIt = isItRole(user.role, menu);
+  const isFinance = isFinanceRole(user.role, menu);
   const isHr = isHrRole(user.role, menu);
   const isTeacher = isTeacherRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
@@ -28,6 +30,16 @@ export default function JournalScreen() {
         key="it-notifications"
         initialUrl={PORTAL_URLS.notifications}
         defaultTitle="Bildirişlər"
+      />
+    );
+  }
+
+  if (isFinance) {
+    return (
+      <PortalWebViewScreen
+        key="finance-ledger"
+        initialUrl={PORTAL_URLS.generalLedger}
+        defaultTitle="Kassa Jurnalı"
       />
     );
   }

@@ -677,7 +677,7 @@ export const STUDENTS_MOBILE_CSS = `
   }
 
   .ist-sheet-body {
-    padding: 14px 16px 26px 16px !important;
+    padding: 14px 16px calc(104px + env(safe-area-inset-bottom, 0px)) 16px !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     flex: 1 !important;

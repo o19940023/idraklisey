@@ -10,6 +10,10 @@
 import { STUDENTS_MOBILE_CSS, STUDENTS_MOBILE_JS } from '@/lib/modules/students-mobile';
 import { PARENTS_MOBILE_CSS, PARENTS_MOBILE_JS } from '@/lib/modules/parents-mobile';
 import { FINANCE_MOBILE_CSS, FINANCE_MOBILE_JS } from '@/lib/modules/finance-mobile';
+import { GENERAL_LEDGER_MOBILE_CSS, GENERAL_LEDGER_MOBILE_JS } from '@/lib/modules/general-ledger-mobile';
+import { BANK_ACCOUNTS_MOBILE_CSS, BANK_ACCOUNTS_MOBILE_JS } from '@/lib/modules/bank-accounts-mobile';
+import { TUITION_FEES_MOBILE_CSS, TUITION_FEES_MOBILE_JS } from '@/lib/modules/tuition-fees-mobile';
+import { ACADEMIC_FOUNDATIONS_MOBILE_CSS, ACADEMIC_FOUNDATIONS_MOBILE_JS } from '@/lib/modules/academic-foundations-mobile';
 import { EMPLOYEES_MOBILE_CSS, EMPLOYEES_MOBILE_JS } from '@/lib/modules/employees-mobile';
 import { TRANSITIONS_MOBILE_CSS, TRANSITIONS_MOBILE_JS } from '@/lib/modules/transitions-mobile';
 import { ADMISSIONS_MOBILE_CSS, ADMISSIONS_MOBILE_JS } from '@/lib/modules/admissions-mobile';
@@ -25,6 +29,10 @@ import { LIBRARY_MOBILE_CSS, LIBRARY_MOBILE_JS } from '@/lib/modules/library-mob
 import { PARENT_CONTRACTS_MOBILE_CSS, PARENT_CONTRACTS_MOBILE_JS } from '@/lib/modules/parent-contracts-mobile';
 import { NOTIFICATIONS_MOBILE_CSS, NOTIFICATIONS_MOBILE_JS } from '@/lib/modules/notifications-mobile';
 import { ADMISSIONS_HOME_MOBILE_CSS, ADMISSIONS_HOME_MOBILE_JS } from '@/lib/modules/admissions-home-mobile';
+import { ADMISSIONS_SPECIALIST_HOME_MOBILE_CSS, ADMISSIONS_SPECIALIST_HOME_MOBILE_JS } from '@/lib/modules/admissions-specialist-home-mobile';
+import { LIBRARY_HOME_MOBILE_CSS, LIBRARY_HOME_MOBILE_JS } from '@/lib/modules/library-home-mobile';
+import { METOD_HOME_MOBILE_CSS, METOD_HOME_MOBILE_JS } from '@/lib/modules/metod-home-mobile';
+import { NEZARETCI_HOME_MOBILE_CSS, NEZARETCI_HOME_MOBILE_JS } from '@/lib/modules/nezaretci-home-mobile';
 import { HR_HOME_MOBILE_CSS, HR_HOME_MOBILE_JS } from '@/lib/modules/hr-home-mobile';
 import { TEACHER_HOME_MOBILE_CSS, TEACHER_HOME_MOBILE_JS } from '@/lib/modules/teacher-home-mobile';
 import { MEDICAL_MOBILE_CSS, MEDICAL_MOBILE_JS } from '@/lib/modules/medical-mobile';
@@ -38,7 +46,12 @@ import { SYSTEM_ADMIN_MOBILE_CSS, SYSTEM_ADMIN_MOBILE_JS } from '@/lib/modules/s
 import { FINAL_GRADING_MOBILE_CSS, FINAL_GRADING_MOBILE_JS } from '@/lib/modules/final-grading-mobile';
 import { CURRICULUM_MOBILE_CSS, CURRICULUM_MOBILE_JS } from '@/lib/modules/curriculum-mobile';
 import { IT_HOME_MOBILE_CSS, IT_HOME_MOBILE_JS } from '@/lib/modules/it-home-mobile';
+import { SINIF_REHBERI_HOME_MOBILE_CSS, SINIF_REHBERI_HOME_MOBILE_JS } from '@/lib/modules/sinif-rehberi-home-mobile';
+import { DIREKTOR_MUAVINI_HOME_MOBILE_CSS, DIREKTOR_MUAVINI_HOME_MOBILE_JS } from '@/lib/modules/direktor-muavini-home-mobile';
+import { FINANCE_HOME_MOBILE_CSS, FINANCE_HOME_MOBILE_JS } from '@/lib/modules/finance-home-mobile';
 import { TEACHERS_MOBILE_CSS, TEACHERS_MOBILE_JS } from '@/lib/modules/teachers-mobile';
+import { ATTENDANCE_STATS_MOBILE_CSS, ATTENDANCE_STATS_MOBILE_JS } from '@/lib/modules/attendance-statistics-mobile';
+import { WORKLOAD_REPORT_MOBILE_CSS, WORKLOAD_REPORT_MOBILE_JS } from '@/lib/modules/workload-report-mobile';
 
 export const MOBILE_CUSTOM_CSS = `
   /* Hide web chrome — replaced by native Liquid Glass tabs, native header/hero, and native drawer */
@@ -2735,17 +2748,29 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/academic/students') && !p.includes('/admissions'), css: STUDENTS_MOBILE_CSS, js: STUDENTS_MOBILE_JS },
   { match: (p) => p.includes('/admissions'), css: ADMISSIONS_MOBILE_CSS, js: ADMISSIONS_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: ADMISSIONS_HOME_MOBILE_CSS, js: ADMISSIONS_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: ADMISSIONS_SPECIALIST_HOME_MOBILE_CSS, js: ADMISSIONS_SPECIALIST_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: LIBRARY_HOME_MOBILE_CSS, js: LIBRARY_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: METOD_HOME_MOBILE_CSS, js: METOD_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: NEZARETCI_HOME_MOBILE_CSS, js: NEZARETCI_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: HR_HOME_MOBILE_CSS, js: HR_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: TEACHER_HOME_MOBILE_CSS, js: TEACHER_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: SINIF_REHBERI_HOME_MOBILE_CSS, js: SINIF_REHBERI_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: DIREKTOR_MUAVINI_HOME_MOBILE_CSS, js: DIREKTOR_MUAVINI_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: FINANCE_HOME_MOBILE_CSS, js: FINANCE_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: IT_HOME_MOBILE_CSS, js: IT_HOME_MOBILE_JS },
   { match: (p) => p.includes('/academic/parents'), css: PARENTS_MOBILE_CSS, js: PARENTS_MOBILE_JS },
   { match: (p) => p.includes('/finance') || p.includes('/invoice') || p.includes('/payment') || p.includes('/contract'), css: FINANCE_MOBILE_CSS, js: FINANCE_MOBILE_JS },
+  { match: (p) => p.includes('/general-ledger'), css: GENERAL_LEDGER_MOBILE_CSS, js: GENERAL_LEDGER_MOBILE_JS },
+  { match: (p) => p.includes('/bank-accounts'), css: BANK_ACCOUNTS_MOBILE_CSS, js: BANK_ACCOUNTS_MOBILE_JS },
+  { match: (p) => p.includes('/tuition-fees'), css: TUITION_FEES_MOBILE_CSS, js: TUITION_FEES_MOBILE_JS },
+  { match: (p) => p.includes('/academic-years') || (p.includes('/foundations/subjects') && !p.includes('/categories')), css: ACADEMIC_FOUNDATIONS_MOBILE_CSS, js: ACADEMIC_FOUNDATIONS_MOBILE_JS },
   { match: (p) => p.includes('/contract') || p.includes('/finance') || p.includes('/parent'), css: PARENT_CONTRACTS_MOBILE_CSS, js: PARENT_CONTRACTS_MOBILE_JS },
   { match: (p) => p.includes('/employees') || p.includes('/hr/'), css: EMPLOYEES_MOBILE_CSS, js: EMPLOYEES_MOBILE_JS },
   { match: (p) => p.includes('/transition'), css: TRANSITIONS_MOBILE_CSS, js: TRANSITIONS_MOBILE_JS },
   { match: (p) => p.includes('/graduation'), css: GRADUATIONS_MOBILE_CSS, js: GRADUATIONS_MOBILE_JS },
   { match: (p) => p.includes('/classes'), css: CLASSES_MOBILE_CSS, js: CLASSES_MOBILE_JS },
-  { match: (p) => (p.includes('/operations/attendance') || p.includes('/journal') || (p.includes('/attendance') && !p.includes('/attendances'))), css: JOURNAL_MOBILE_CSS, js: JOURNAL_MOBILE_JS },
+  { match: (p) => p.includes('/statistics/attendance'), css: ATTENDANCE_STATS_MOBILE_CSS, js: ATTENDANCE_STATS_MOBILE_JS },
+  { match: (p) => (p.includes('/operations/attendance') || p.includes('/journal') || (p.includes('/attendance') && !p.includes('/attendances') && !p.includes('/statistics/attendance'))), css: JOURNAL_MOBILE_CSS, js: JOURNAL_MOBILE_JS },
   { match: (p) => p.includes('/scheduling') || p.includes('/schedules') || p.includes('/academic/lesson'), css: SCHEDULE_MOBILE_CSS, js: SCHEDULE_MOBILE_JS },
   { match: (p) => p.includes('/parallel'), css: PARALLEL_LESSONS_MOBILE_CSS, js: PARALLEL_LESSONS_MOBILE_JS },
   { match: (p) => p.includes('/assignment'), css: ASSIGNMENTS_MOBILE_CSS, js: ASSIGNMENTS_MOBILE_JS },
@@ -2763,7 +2788,8 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/admins') || p.includes('/file-logs'), css: SYSTEM_ADMIN_MOBILE_CSS, js: SYSTEM_ADMIN_MOBILE_JS },
   { match: (p) => p.includes('/operations/grading') || p.includes('/grading/final') || (p.includes('/grading') && !p.includes('/fields')), css: FINAL_GRADING_MOBILE_CSS, js: FINAL_GRADING_MOBILE_JS },
   { match: (p) => p.includes('/curriculum'), css: CURRICULUM_MOBILE_CSS, js: CURRICULUM_MOBILE_JS },
-  { match: (p) => (p.includes('/academic/teachers/teachers') || (p.includes('/academic/teachers') && !p.includes('/classes') && !p.includes('/curriculum'))) && !p.includes('/statistics'), css: TEACHERS_MOBILE_CSS, js: TEACHERS_MOBILE_JS },
+  { match: (p) => p.includes('/workload-report'), css: WORKLOAD_REPORT_MOBILE_CSS, js: WORKLOAD_REPORT_MOBILE_JS },
+  { match: (p) => (p.includes('/academic/teachers/teachers') || (p.includes('/academic/teachers') && !p.includes('/classes') && !p.includes('/curriculum'))) && !p.includes('/statistics') && !p.includes('/workload-report'), css: TEACHERS_MOBILE_CSS, js: TEACHERS_MOBILE_JS },
 ];
 
 function extractPathname(url?: string): string {
@@ -2982,7 +3008,15 @@ export function buildHomeHubScript(currentUrl?: string): string {
       if (window.__idmHubApplied === 'v2') return;
       window.__idmHubApplied = 'v2';
       try {
+        ${TEACHER_HOME_MOBILE_JS}
         ${IT_HOME_MOBILE_JS}
+        ${SINIF_REHBERI_HOME_MOBILE_JS}
+        ${DIREKTOR_MUAVINI_HOME_MOBILE_JS}
+        ${FINANCE_HOME_MOBILE_JS}
+        ${ADMISSIONS_SPECIALIST_HOME_MOBILE_JS}
+        ${LIBRARY_HOME_MOBILE_JS}
+        ${METOD_HOME_MOBILE_JS}
+        ${NEZARETCI_HOME_MOBILE_JS}
       } catch (e) {}
     })();
     true;
@@ -3032,6 +3066,32 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
           }
           modStyle.textContent = modCssTxt;
           headEl.appendChild(modStyle);
+        }
+        // 1b. Global bottom-tab-bar safe clearance for ALL bottom sheets & modals across EVERY page
+        if (headEl) {
+          var safeStyle = document.getElementById('idrak-mobile-v2-safe-bottom-style');
+          if (!safeStyle) {
+            safeStyle = document.createElement('style');
+            safeStyle.id = 'idrak-mobile-v2-safe-bottom-style';
+            safeStyle.type = 'text/css';
+          }
+          safeStyle.textContent =
+            '[id$="-sheet"]:not(:has([class*="-sheet-body"])), ' +
+            '[class*="-sheet-body"], ' +
+            '[id$="-sheet-body"], ' +
+            '.clm-sheet-body, ' +
+            '.adm-sheet-body, ' +
+            '.ist-sheet-body, ' +
+            '.idm-sheet-body { ' +
+              'padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; ' +
+            '} ' +
+            '.modal .modal-footer { ' +
+              'padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; ' +
+            '} ' +
+            '#cerate-modal #form-wrap { ' +
+              'padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; ' +
+            '}';
+          headEl.appendChild(safeStyle);
         }
         if (document.body) {
           document.body.classList.remove('sidebar-enable');

@@ -177,10 +177,12 @@ export const FINANCE_MOBILE_CSS = `
   .idrak-finance-filter-card {
     border-radius: 18px !important;
     margin-bottom: 12px !important;
-    border: 1px solid rgba(15, 23, 42, 0.06) !important;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
     background: #FFFFFF !important;
-    overflow: hidden !important;
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 20 !important;
   }
 
   .idrak-finance-filter-card.is-collapsed {
@@ -192,21 +194,196 @@ export const FINANCE_MOBILE_CSS = `
   }
 
   .idrak-finance-filter-card .card-body {
-    padding: 14px !important;
+    padding: 14px 12px !important;
+    overflow: visible !important;
   }
 
-  .idrak-finance-filter-card .row > [class*="col-"] {
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    margin: 0 -5px !important;
+    row-gap: 10px !important;
+    align-items: flex-end !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form > [class*="col-"] {
     width: 50% !important;
     flex: 0 0 50% !important;
     max-width: 50% !important;
-    padding: 4px !important;
+    padding: 0 5px !important;
+    margin: 0 !important;
   }
 
-  .idrak-finance-filter-card .row > .col-12 {
+  /* Full-width for search-heavy Select2 AJAX fields & action buttons */
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form > .col-12,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form > [class*="col-"]:has(.select2-ajax-filter),
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form > [class*="col-"]:has(.btn-filter-submit) {
     width: 100% !important;
     flex: 0 0 100% !important;
     max-width: 100% !important;
-    padding: 8px 4px 0 4px !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form > [class*="col-"]:has(.btn-filter-submit) {
+    padding-top: 4px !important;
+    margin-top: 2px !important;
+    border-top: 1px solid #F1F5F9 !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form label.form-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+    margin-bottom: 4px !important;
+    letter-spacing: 0.1px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: block !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form label.invisible {
+    display: none !important;
+  }
+
+  /* Override inline Blade 31px cramped heights with comfortable mobile touch targets */
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form input.form-control,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form select.form-control,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form select.form-select,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .custom-checkbox-dropdown > button.dropdown-toggle {
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 11px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #0F172A !important;
+    background-color: #F8FAFC !important;
+    border: 1.5px solid #E2E8F0 !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+    line-height: 38px !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form input.form-control:focus,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .custom-checkbox-dropdown > button.dropdown-toggle:focus {
+    background-color: #FFFFFF !important;
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .select2-container {
+    width: 100% !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .select2-container .select2-selection--multiple,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .select2-container .select2-selection--single {
+    min-height: 40px !important;
+    height: auto !important;
+    max-height: 92px !important;
+    overflow-y: auto !important;
+    padding: 4px 8px !important;
+    background-color: #F8FAFC !important;
+    border: 1.5px solid #E2E8F0 !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .select2-container--default .select2-selection--multiple .select2-selection__choice {
+    margin: 0 !important;
+    padding: 2px 8px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    background: #EFF6FF !important;
+    border: 1px solid #BFDBFE !important;
+    color: #1D4ED8 !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .select2-container--default .select2-search--inline .select2-search__field {
+    height: 28px !important;
+    line-height: 28px !important;
+    margin: 0 !important;
+    font-size: 13px !important;
+    width: auto !important;
+    min-width: 110px !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .custom-checkbox-dropdown .dropdown-menu {
+    border-radius: 14px !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
+    padding: 10px !important;
+    max-height: 280px !important;
+    max-width: calc(100vw - 44px) !important;
+    z-index: 100040 !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .custom-checkbox-dropdown .dropdown-menu input.filter-search-input {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    line-height: 32px !important;
+    border-radius: 0 9px 9px 0 !important;
+    font-size: 12.5px !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .btn-filter-submit,
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .btn-filter-reset {
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 14px !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .btn-filter-submit {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+  }
+
+  .idrak-finance-page .idrak-finance-filter-card form.filter-form .btn-filter-reset {
+    background: #F1F5F9 !important;
+    border-color: #E2E8F0 !important;
+    color: #475569 !important;
+  }
+
+  .idrak-finance-filter-toggle.is-open {
+    background: #EFF6FF !important;
+    border-color: #93C5FD !important;
+    color: #1D4ED8 !important;
+  }
+
+  .idrak-fin-filter-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    padding: 0 5px !important;
+    border-radius: 999px !important;
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
   }
 
   /* Hide raw DataTables in Invoices & Payments on mobile */
@@ -223,15 +400,66 @@ export const FINANCE_MOBILE_CSS = `
   }
 
   /* Segmented Tabs for Student Payments modes & Parent Contracts children */
+  .idrak-finance-page ul#paymentTabs.nav-tabs {
+    background: rgba(15, 23, 42, 0.06) !important;
+    border: none !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    width: 100% !important;
+    margin-bottom: 12px !important;
+  }
+
+  .idrak-finance-page ul#paymentTabs.nav-tabs .nav-item {
+    min-width: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .idrak-finance-page ul#paymentTabs.nav-tabs .nav-link {
+    width: 100% !important;
+    min-width: 0 !important;
+    border: none !important;
+    border-bottom: none !important;
+    border-radius: 11px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    padding: 9px 4px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    color: #64748B !important;
+    background: transparent !important;
+    text-align: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+
+  .idrak-finance-page ul#paymentTabs.nav-tabs .nav-link.active {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-weight: 800 !important;
+    border-bottom: none !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1) !important;
+  }
+
   .idrak-finance-page .nav-pills,
   #childrenContractTabs {
-    background: rgba(15, 23, 42, 0.05) !important;
-    border-radius: 14px !important;
+    background: rgba(15, 23, 42, 0.06) !important;
+    border: none !important;
+    border-radius: 15px !important;
     padding: 4px !important;
     display: flex !important;
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
     gap: 4px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
   }
 
   .idrak-finance-page .nav-pills .nav-item,
@@ -241,12 +469,17 @@ export const FINANCE_MOBILE_CSS = `
 
   .idrak-finance-page .nav-pills .nav-link,
   #childrenContractTabs .nav-link {
+    width: 100% !important;
+    border: none !important;
+    border-bottom: none !important;
     border-radius: 11px !important;
     font-size: 12px !important;
     font-weight: 700 !important;
-    padding: 8px 10px !important;
+    padding: 9px 12px !important;
     white-space: nowrap !important;
     color: #64748B !important;
+    background: transparent !important;
+    text-align: center !important;
   }
 
   .idrak-finance-page .nav-pills .nav-link.active,
@@ -254,7 +487,191 @@ export const FINANCE_MOBILE_CSS = `
     background: #FFFFFF !important;
     color: #0F172A !important;
     font-weight: 800 !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+    border-bottom: none !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09) !important;
+  }
+
+  /* Self-contained Chips & Bottom Sheet Styles (needed because students-mobile CSS is not loaded on /finance/*) */
+  .idrak-finance-page .ist-chip,
+  #idrak-student-sheet-backdrop .ist-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 3px 8px !important;
+    border-radius: 8px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    background: #F1F5F9 !important;
+    color: #475569 !important;
+    line-height: 1.25 !important;
+  }
+
+  .idrak-finance-page .ist-chip.cls,
+  #idrak-student-sheet-backdrop .ist-chip.cls {
+    background: #EFF6FF !important;
+    color: #1D4ED8 !important;
+  }
+
+  .idrak-finance-page .ist-chip.active,
+  #idrak-student-sheet-backdrop .ist-chip.active {
+    background: #ECFDF5 !important;
+    color: #059669 !important;
+  }
+
+  .ifi-name-link {
+    color: #1D4ED8 !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+  }
+
+  .ifi-card-foot {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-top: 10px !important;
+    padding-top: 9px !important;
+    border-top: 1px solid #F1F5F9 !important;
+  }
+
+  .ifi-foot-btn {
+    flex: 1 1 0 !important;
+    height: 36px !important;
+    border-radius: 11px !important;
+    border: 1px solid #E2E8F0 !important;
+    background: #F8FAFC !important;
+    color: #334155 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+    padding: 0 10px !important;
+  }
+
+  .ifi-foot-btn.primary {
+    background: #EFF6FF !important;
+    border-color: #BFDBFE !important;
+    color: #1D4ED8 !important;
+  }
+
+  .ifi-foot-btn.success {
+    background: #ECFDF5 !important;
+    border-color: #A7F3D0 !important;
+    color: #047857 !important;
+  }
+
+  .ifi-foot-btn.danger {
+    background: #FEF2F2 !important;
+    border-color: #FECACA !important;
+    color: #DC2626 !important;
+  }
+
+  /* Finance Detail + Actions Bottom Sheet */
+  #idrak-student-sheet-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(2, 6, 23, 0.65) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+    z-index: 99997 !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+  }
+
+  #idrak-student-sheet {
+    width: 100% !important;
+    max-height: 88vh !important;
+    background: #F8FAFC !important;
+    border-top-left-radius: 26px !important;
+    border-top-right-radius: 26px !important;
+    padding: 12px 16px calc(104px + env(safe-area-inset-bottom, 0px)) 16px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-shadow: 0 -14px 44px rgba(15, 23, 42, 0.32) !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-handle {
+    width: 40px !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+    background: #CBD5E1 !important;
+    margin: 0 auto 12px auto !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 12px 0 14px 0 !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-cell {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    border-radius: 14px !important;
+    padding: 9px 11px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-k {
+    font-size: 9.5px !important;
+    font-weight: 800 !important;
+    color: #64748B !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.35px !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-v {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    margin-top: 2px !important;
+    word-break: break-word !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-act-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    min-height: 46px !important;
+    padding: 9px 11px !important;
+    border-radius: 14px !important;
+    border: 1px solid #E2E8F0 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    text-align: left !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
+    cursor: pointer !important;
+    line-height: 1.25 !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-act-btn:active {
+    transform: scale(0.97) !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-act-btn.primary {
+    background: #EFF6FF !important;
+    border-color: #BFDBFE !important;
+    color: #1D4ED8 !important;
+  }
+
+  #idrak-student-sheet .ist-sheet-act-btn.danger {
+    background: #FEF2F2 !important;
+    border-color: #FECACA !important;
+    color: #DC2626 !important;
   }
 
   /* Mobile Fintech Cards List */
@@ -511,7 +928,7 @@ export const FINANCE_MOBILE_CSS = `
 
   #manageInstallmentsModal .modal-footer {
     flex: 0 0 auto !important;
-    padding: 12px 16px !important;
+    padding: 12px 16px calc(92px + env(safe-area-inset-bottom, 0px)) 16px !important;
     background: #FFFFFF !important;
     border-top: 1px solid #E2E8F0 !important;
     display: flex !important;
@@ -949,12 +1366,25 @@ export const FINANCE_MOBILE_CSS = `
     margin-bottom: 12px !important;
     -webkit-overflow-scrolling: touch !important;
   }
-  }
 
   /* =========================================================
      OTHER FINANCE ACTION MODALS (Payment, Discount, Edit, Debt)
      ========================================================= */
+  #paymentModal,
+  #payment-modal,
+  #approve-pending-modal,
+  #applyDiscountModal,
+  #editContractAmountModal,
+  #terminateContractModal,
+  #debtModal,
+  #noteTemplateCreateModal,
+  #contractExcelImportModal {
+    z-index: 100070 !important;
+  }
+
   #paymentModal .modal-dialog,
+  #payment-modal .modal-dialog,
+  #approve-pending-modal .modal-dialog,
   #applyDiscountModal .modal-dialog,
   #editContractAmountModal .modal-dialog,
   #terminateContractModal .modal-dialog,
@@ -968,10 +1398,12 @@ export const FINANCE_MOBILE_CSS = `
     bottom: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    z-index: 100070 !important;
+    z-index: 100071 !important;
   }
 
   #paymentModal .modal-content,
+  #payment-modal .modal-content,
+  #approve-pending-modal .modal-content,
   #applyDiscountModal .modal-content,
   #editContractAmountModal .modal-content,
   #terminateContractModal .modal-content,
@@ -985,6 +1417,8 @@ export const FINANCE_MOBILE_CSS = `
   }
 
   #paymentModal .modal-body,
+  #payment-modal .modal-body,
+  #approve-pending-modal .modal-body,
   #applyDiscountModal .modal-body,
   #editContractAmountModal .modal-body,
   #terminateContractModal .modal-body,
@@ -997,12 +1431,14 @@ export const FINANCE_MOBILE_CSS = `
   }
 
   #paymentModal .modal-footer,
+  #payment-modal .modal-footer,
+  #approve-pending-modal .modal-footer,
   #applyDiscountModal .modal-footer,
   #editContractAmountModal .modal-footer,
   #terminateContractModal .modal-footer,
   #debtModal .modal-footer,
   #contractExcelImportModal .modal-footer {
-    padding: 12px 16px !important;
+    padding: 12px 16px calc(92px + env(safe-area-inset-bottom, 0px)) 16px !important;
     display: flex !important;
     gap: 8px !important;
     background: #FFFFFF !important;
@@ -1010,6 +1446,8 @@ export const FINANCE_MOBILE_CSS = `
   }
 
   #paymentModal .modal-footer .btn,
+  #payment-modal .modal-footer .btn,
+  #approve-pending-modal .modal-footer .btn,
   #applyDiscountModal .modal-footer .btn,
   #editContractAmountModal .modal-footer .btn,
   #terminateContractModal .modal-footer .btn,
@@ -1020,6 +1458,17 @@ export const FINANCE_MOBILE_CSS = `
     border-radius: 12px !important;
     font-size: 13px !important;
     font-weight: 800 !important;
+  }
+
+  /* Student Notes Right Drawer -> Full-width Mobile Sheet */
+  #student-notes-aside {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    z-index: 100080 !important;
+  }
+
+  #notes-aside-overlay {
+    z-index: 100079 !important;
   }
 `;
 
@@ -1033,6 +1482,19 @@ export const FINANCE_MOBILE_JS = `
       var finPage = document.querySelector('.page-content');
       if (finPage) finPage.classList.add('idrak-finance-page');
 
+      // Hoist finance modals to document.body so they are never clipped by transformed/scrolling containers
+      var hoistIds = [
+        'cerate-modal', 'manageInstallmentsModal', 'paymentModal', 'payment-modal',
+        'approve-pending-modal', 'applyDiscountModal', 'editContractAmountModal',
+        'terminateContractModal', 'debtModal', 'student-notes-aside', 'notes-aside-overlay'
+      ];
+      for (var hi = 0; hi < hoistIds.length; hi++) {
+        var hEl = document.getElementById(hoistIds[hi]);
+        if (hEl && hEl.parentNode && hEl.parentNode !== document.body) {
+          document.body.appendChild(hEl);
+        }
+      }
+
       // Tag KPI stat rows cleanly
       var statContracts = document.getElementById('stat-total-contracts') || document.querySelector('.mini-stats-wid');
       if (statContracts && statContracts.closest) {
@@ -1040,39 +1502,148 @@ export const FINANCE_MOBILE_JS = `
         if (finStatsRow) finStatsRow.classList.add('idrak-finance-stats-row');
       }
 
-      // Collapsible Filter Bar
-      var finFilterForm = document.getElementById('filter-form') || document.querySelector('form.filter-form');
-      var finFilterCard = finFilterForm && finFilterForm.closest ? finFilterForm.closest('.card') : null;
-      if (finFilterCard && !document.getElementById('idrak-finance-filter-bar')) {
-        finFilterCard.classList.add('idrak-finance-filter-card', 'is-collapsed');
-        var fBar = document.createElement('div');
-        fBar.id = 'idrak-finance-filter-bar';
-        fBar.className = 'idrak-finance-filter-bar';
-        fBar.innerHTML = '<div class="idrak-finance-search-wrap">'
-          + '<i class="fas fa-search" style="color:#94A3B8;font-size:13px;"></i>'
-          + '<input type="text" id="idrak-fin-quick-search" placeholder="Şagird adı, müqavilə kodu..." />'
-          + '</div>'
-          + '<button type="button" class="idrak-finance-filter-toggle" id="idrak-fin-filter-btn">'
-          + '<i class="fas fa-sliders-h"></i> Filtrlər'
-          + '</button>';
-        finFilterCard.parentNode.insertBefore(fBar, finFilterCard);
+      // Collapsible Filter Bar for EVERY filter form (all 3 tabs on student-payments + invoices)
+      var filterForms = [];
+      var singleFilterForm = document.getElementById('filter-form');
+      if (singleFilterForm) filterForms.push(singleFilterForm);
+      var allFilterForms = document.querySelectorAll('form.filter-form');
+      for (var ffi = 0; ffi < allFilterForms.length; ffi++) {
+        if (filterForms.indexOf(allFilterForms[ffi]) === -1) {
+          filterForms.push(allFilterForms[ffi]);
+        }
+      }
 
-        var realFinSearch = document.getElementById('table-search-input');
-        var qFinSearch = document.getElementById('idrak-fin-quick-search');
-        if (qFinSearch && realFinSearch) {
-          qFinSearch.value = realFinSearch.value || '';
-          qFinSearch.addEventListener('input', function() {
-            realFinSearch.value = qFinSearch.value;
-            realFinSearch.dispatchEvent(new Event('input', { bubbles: true }));
-            realFinSearch.dispatchEvent(new Event('keyup', { bubbles: true }));
-          });
+      var countActiveFilters = function(formEl) {
+        var count = 0;
+        var textInputs = formEl.querySelectorAll('input[type="text"], input[type="date"], input[type="search"]');
+        for (var ti = 0; ti < textInputs.length; ti++) {
+          if (textInputs[ti].classList.contains('filter-search-input')) continue;
+          if ((textInputs[ti].value || '').trim()) count++;
         }
-        var fFinBtn = document.getElementById('idrak-fin-filter-btn');
-        if (fFinBtn) {
-          fFinBtn.addEventListener('click', function() {
-            finFilterCard.classList.toggle('is-collapsed');
-          });
+        var selects = formEl.querySelectorAll('select');
+        for (var si = 0; si < selects.length; si++) {
+          var sel = selects[si];
+          var opts = sel.selectedOptions || [];
+          var hasVal = false;
+          for (var oi = 0; oi < opts.length; oi++) {
+            if (opts[oi].value && opts[oi].value !== 'all') { hasVal = true; break; }
+          }
+          if (hasVal) count++;
         }
+        var cbGroups = formEl.querySelectorAll('.custom-checkbox-dropdown');
+        for (var ci = 0; ci < cbGroups.length; ci++) {
+          var checked = cbGroups[ci].querySelectorAll('.filter-checkbox-item:checked');
+          if (checked.length > 0) count++;
+        }
+        return count;
+      };
+
+      for (var fIdx = 0; fIdx < filterForms.length; fIdx++) {
+        (function(formEl, idx) {
+          var finFilterCard = formEl.closest ? formEl.closest('.card') : null;
+          if (!finFilterCard || finFilterCard.getAttribute('data-idrak-filter-bound') === '1') return;
+          finFilterCard.setAttribute('data-idrak-filter-bound', '1');
+          finFilterCard.classList.add('idrak-finance-filter-card', 'is-collapsed');
+
+          var tabPane = finFilterCard.closest ? finFilterCard.closest('.tab-pane') : null;
+          var paneTable = tabPane
+            ? tabPane.querySelector('table.dataTable, #studentPaymentsDatatable, #parentPaymentsDatatable, #pendingPaymentsDatatable')
+            : (invTable || document.querySelector('table.dataTable'));
+
+          var searchPlaceholder = 'Şagird adı, soyadı axtar...';
+          if (formEl.id === 'parent-filter-form') searchPlaceholder = 'Valideyn və ya şagird axtar...';
+          else if (formEl.id === 'pending-filter-form') searchPlaceholder = 'Gözləyən ödəniş axtar...';
+          else if (invTable) searchPlaceholder = 'Şagird adı, müqavilə kodu...';
+
+          var barId = 'idrak-finance-filter-bar-' + idx;
+          var fBar = document.createElement('div');
+          fBar.id = barId;
+          fBar.className = 'idrak-finance-filter-bar';
+          fBar.innerHTML = '<div class="idrak-finance-search-wrap">'
+            + '<i class="fas fa-search" style="color:#94A3B8;font-size:13px;"></i>'
+            + '<input type="text" class="idrak-fin-quick-search" placeholder="' + searchPlaceholder + '" />'
+            + '</div>'
+            + '<button type="button" class="idrak-finance-filter-toggle">'
+            + '<i class="fas fa-sliders-h"></i><span>Filtrlər</span>'
+            + '<span class="idrak-fin-filter-badge" style="display:none;">0</span>'
+            + '</button>';
+          finFilterCard.parentNode.insertBefore(fBar, finFilterCard);
+
+          var qFinSearch = fBar.querySelector('.idrak-fin-quick-search');
+          var fFinBtn = fBar.querySelector('.idrak-finance-filter-toggle');
+          var badgeEl = fBar.querySelector('.idrak-fin-filter-badge');
+
+          var refreshFilterBadge = function() {
+            if (!badgeEl) return;
+            var n = countActiveFilters(formEl);
+            if (n > 0) {
+              badgeEl.textContent = String(n);
+              badgeEl.style.setProperty('display', 'inline-flex', 'important');
+            } else {
+              badgeEl.style.setProperty('display', 'none', 'important');
+            }
+          };
+          refreshFilterBadge();
+
+          var realFinSearch = !tabPane ? document.getElementById('table-search-input') : null;
+          if (qFinSearch) {
+            if (realFinSearch) {
+              qFinSearch.value = realFinSearch.value || '';
+              qFinSearch.addEventListener('input', function() {
+                realFinSearch.value = qFinSearch.value;
+                realFinSearch.dispatchEvent(new Event('input', { bubbles: true }));
+                realFinSearch.dispatchEvent(new Event('keyup', { bubbles: true }));
+              });
+            } else {
+              var searchTimer = null;
+              qFinSearch.addEventListener('input', function() {
+                var val = (qFinSearch.value || '').trim();
+                // Instant client-side card filtering for zero-latency feedback
+                var cardsWrap = tabPane
+                  ? tabPane.querySelector('.idrak-fin-cards-wrap')
+                  : document.querySelector('.idrak-fin-cards-wrap');
+                if (cardsWrap) {
+                  var qLow = val.toLowerCase();
+                  var cards = cardsWrap.querySelectorAll('.ifi-card');
+                  for (var ci = 0; ci < cards.length; ci++) {
+                    var txt = (cards[ci].textContent || '').toLowerCase();
+                    cards[ci].style.display = (!qLow || txt.indexOf(qLow) !== -1) ? '' : 'none';
+                  }
+                }
+                // Also sync with DataTable server/client search if available
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function() {
+                  if (paneTable && window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable && window.jQuery.fn.DataTable.isDataTable(paneTable)) {
+                    try {
+                      window.jQuery(paneTable).DataTable().search(val).draw();
+                    } catch (se) {}
+                  }
+                }, 320);
+              });
+            }
+          }
+
+          if (fFinBtn) {
+            fFinBtn.addEventListener('click', function() {
+              var collapsed = finFilterCard.classList.toggle('is-collapsed');
+              fFinBtn.classList.toggle('is-open', !collapsed);
+            });
+          }
+
+          formEl.addEventListener('change', refreshFilterBadge);
+          formEl.addEventListener('input', refreshFilterBadge);
+          formEl.addEventListener('submit', function() {
+            refreshFilterBadge();
+            finFilterCard.classList.add('is-collapsed');
+            if (fFinBtn) fFinBtn.classList.remove('is-open');
+          });
+          var resetBtn = formEl.querySelector('.btn-filter-reset');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', function() {
+              setTimeout(refreshFilterBadge, 150);
+            });
+          }
+        })(filterForms[fIdx], fIdx);
       }
 
       var escF = function(s) {
@@ -1109,23 +1680,30 @@ export const FINANCE_MOBILE_JS = `
         return { lbl: lbl, ico: ico, cls: cls };
       };
 
-      var openPaymentsModalForInvoice = function(invoiceId) {
-        if (!invoiceId) return;
-        var url = '/panel/academic/finance/student-invoices/' + invoiceId + '/payments';
+      var openPaymentsModalByUrl = function(url, subtitle) {
+        if (!url || url === '#' || url.indexOf('javascript:') === 0) return;
         var modal = document.getElementById('cerate-modal');
         var formwrap = document.getElementById('form-wrap');
         var stdFooter = document.getElementById('standart_modal');
         if (stdFooter) stdFooter.style.setProperty('display', 'none', 'important');
 
+        if (modal && modal.parentNode && modal.parentNode !== document.body) {
+          document.body.appendChild(modal);
+        }
+
         if (formwrap) {
           formwrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:60vh;flex-direction:column;gap:14px;">'
             + '<i class="fas fa-spinner fa-spin" style="font-size:36px;color:#2563EB;"></i>'
             + '<div style="font-size:15px;font-weight:800;color:#0F172A;">Ödəniş tarixçəsi yüklənir...</div>'
-            + '<div style="font-size:12px;font-weight:600;color:#64748B;">Müqavilə #' + escF(invoiceId) + ' məlumatları hazırlanır</div>'
+            + (subtitle ? '<div style="font-size:12px;font-weight:600;color:#64748B;">' + escF(subtitle) + '</div>' : '')
             + '</div>';
         }
-        if (modal && window.jQuery) {
-          window.jQuery(modal).modal('show');
+        if (modal) {
+          if (window.jQuery && window.jQuery.fn && window.jQuery.fn.modal) {
+            window.jQuery(modal).modal('show');
+          } else if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(modal).show();
+          }
         }
 
         var xhr = new XMLHttpRequest();
@@ -1137,16 +1715,22 @@ export const FINANCE_MOBILE_JS = `
             if (xhr.status >= 200 && xhr.status < 300) {
               try {
                 var res = JSON.parse(xhr.responseText);
-                if (res && res.status === 'success' && res.html) {
-                  if (formwrap) {
-                    formwrap.innerHTML = res.html;
-                    if (window.jQuery) {
-                      if (typeof window.initializeSelect2 === 'function') window.initializeSelect2(formwrap);
-                      if (typeof window.initializeFlatpickr === 'function') window.initializeFlatpickr(formwrap);
-                      window.jQuery(document).trigger('modal-form-loaded');
+                var html = res && (res.html || res.view || (res.data && res.data.html));
+                if (html && formwrap) {
+                  // Use jQuery.html() so embedded <script> blocks inside _payments_modal / _parent_payments_modal execute!
+                  if (window.jQuery) {
+                    window.jQuery(formwrap).html(html);
+                    if (typeof window.initializeSelect2 === 'function') {
+                      try { window.initializeSelect2(formwrap); } catch (e1) {}
                     }
+                    if (typeof window.initializeFlatpickr === 'function') {
+                      try { window.initializeFlatpickr(formwrap); } catch (e2) {}
+                    }
+                    window.jQuery(document).trigger('modal-form-loaded');
+                  } else {
+                    formwrap.innerHTML = html;
                   }
-                  if (modal && window.jQuery) {
+                  if (modal && window.jQuery && window.jQuery.fn && window.jQuery.fn.modal) {
                     window.jQuery(modal).modal('show');
                   }
                   return;
@@ -1163,6 +1747,14 @@ export const FINANCE_MOBILE_JS = `
           }
         };
         xhr.send();
+      };
+
+      var openPaymentsModalForInvoice = function(invoiceId) {
+        if (!invoiceId) return;
+        openPaymentsModalByUrl(
+          '/panel/academic/finance/student-invoices/' + invoiceId + '/payments',
+          'Müqavilə #' + invoiceId + ' məlumatları hazırlanır'
+        );
       };
 
       var openFinanceSheet = function(title, badgesHtml, contractsList) {
@@ -1231,10 +1823,10 @@ export const FINANCE_MOBILE_JS = `
             }
           }
 
-          // Render 4 detailed metrics for selected contract
+          // Render metrics for selected contract (custom or default 4-up grid)
           var metricsEl = document.getElementById('ist-sheet-metrics');
           if (metricsEl) {
-            var metrics = [
+            var metrics = c.customMetrics || [
               { k: 'Müqavilə Məbləği', v: c.totalAmt },
               { k: 'Ödəyəcəyi', v: c.finalAmt },
               { k: 'Ödənilib', v: c.paidAmt, color: '#059669' },
@@ -1245,10 +1837,28 @@ export const FINANCE_MOBILE_JS = `
             }).join('');
           }
 
-          // Render action buttons ONLY for selected contract
+          // Render action buttons ONLY for selected contract (skipping Bootstrap dropdown-toggle wrappers)
           var actTitle = document.getElementById('ist-sheet-actions-title');
           var actWrap = document.getElementById('ist-sheet-actions');
-          var realBtns = c.actionCol ? c.actionCol.querySelectorAll('a, button') : [];
+          var rawBtns = c.actionCol ? c.actionCol.querySelectorAll('a, button') : [];
+          var realBtns = [];
+          for (var rb = 0; rb < rawBtns.length; rb++) {
+            var elB = rawBtns[rb];
+            if (elB.classList.contains('dropdown-toggle') || elB.getAttribute('data-bs-toggle') === 'dropdown') {
+              continue;
+            }
+            realBtns.push(elB);
+          }
+
+          // Sort so Ödəniş tarixçəsi (history) appears first as the primary action
+          realBtns.sort(function(a, b) {
+            var aHist = (a.className || '').indexOf('history-btn') !== -1 || !!a.querySelector('.fa-history') || ((a.getAttribute('href') || '').indexOf('/payments') !== -1) || ((a.getAttribute('href') || '').indexOf('/parent-history/') !== -1);
+            var bHist = (b.className || '').indexOf('history-btn') !== -1 || !!b.querySelector('.fa-history') || ((b.getAttribute('href') || '').indexOf('/payments') !== -1) || ((b.getAttribute('href') || '').indexOf('/parent-history/') !== -1);
+            if (aHist && !bHist) return -1;
+            if (!aHist && bHist) return 1;
+            return 0;
+          });
+
           if (actTitle) {
             actTitle.style.display = realBtns.length > 0 ? 'block' : 'none';
             actTitle.textContent = contractsList.length > 1
@@ -1260,6 +1870,12 @@ export const FINANCE_MOBILE_JS = `
             for (var b = 0; b < realBtns.length; b++) {
               (function(origBtn) {
                 var info = resolveFinanceActionLabel(origBtn);
+                var href = origBtn.getAttribute('href') || '';
+                // For dropdown-item manage-installments buttons in ParentPaymentsDatatable, keep descriptive child/contract label
+                if (origBtn.classList.contains('dropdown-item') && origBtn.classList.contains('manage-installments-btn')) {
+                  var itemTxt = cleanF(origBtn);
+                  if (itemTxt) info.lbl = 'Aylıqlar: ' + itemTxt;
+                }
                 var isDanger = info.cls.indexOf('danger') !== -1 || info.ico.indexOf('fa-trash') !== -1 || info.ico.indexOf('fa-ban') !== -1 || info.ico.indexOf('fa-times') !== -1;
                 var isPrimary = info.cls.indexOf('primary') !== -1 || info.cls.indexOf('info') !== -1 || info.cls.indexOf('success') !== -1 || info.ico.indexOf('fa-history') !== -1;
                 var btn = document.createElement('button');
@@ -1271,8 +1887,17 @@ export const FINANCE_MOBILE_JS = `
                   ev.stopPropagation();
                   closeSheet();
 
-                  var isHistory = info.lbl.indexOf('Ödəniş tarixçəsi') !== -1 || info.cls.indexOf('history-btn') !== -1 || info.ico.indexOf('fa-history') !== -1;
+                  var isHistory = info.lbl.indexOf('Ödəniş tarixçəsi') !== -1
+                    || info.cls.indexOf('history-btn') !== -1
+                    || info.ico.indexOf('fa-history') !== -1
+                    || href.indexOf('/payments') !== -1
+                    || href.indexOf('/parent-history/') !== -1;
+
                   if (isHistory) {
+                    if (href && href !== '#' && href.indexOf('javascript:') !== 0) {
+                      openPaymentsModalByUrl(href, title);
+                      return;
+                    }
                     var invoiceId = origBtn.getAttribute('data-id') || origBtn.getAttribute('data-contract-id');
                     if (invoiceId) {
                       openPaymentsModalForInvoice(invoiceId);
@@ -1281,14 +1906,27 @@ export const FINANCE_MOBILE_JS = `
                   }
 
                   setTimeout(function() {
+                    // Trigger ONCE cleanly (never fire jQuery trigger + onclick + native click together!)
+                    var isPlainLink = origBtn.tagName === 'A'
+                      && href
+                      && href !== '#'
+                      && href.indexOf('javascript:') !== 0
+                      && !origBtn.classList.contains('edit')
+                      && !origBtn.classList.contains('open-student-notes')
+                      && !origBtn.classList.contains('manage-installments-btn');
+
+                    if (isPlainLink) {
+                      origBtn.click();
+                      return;
+                    }
                     if (window.jQuery) {
                       window.jQuery(origBtn).trigger('click');
-                    }
-                    if (typeof origBtn.onclick === 'function') {
+                    } else if (typeof origBtn.onclick === 'function') {
                       origBtn.onclick.call(origBtn);
+                    } else {
+                      origBtn.click();
                     }
-                    origBtn.click();
-                  }, 50);
+                  }, 60);
                 });
                 actWrap.appendChild(btn);
               })(realBtns[b]);
@@ -1301,6 +1939,9 @@ export const FINANCE_MOBILE_JS = `
 
       var bindDatatableCards = function(tableEl, wrapId, mode) {
         if (!tableEl) return;
+        var tableId = tableEl.id || '';
+        var isParentPay = tableId === 'parentPaymentsDatatable';
+        var isPendingPay = tableId === 'pendingPaymentsDatatable';
         var parentBox = tableEl.closest('.table-responsive') || tableEl.parentNode;
         var cardsBox = document.getElementById(wrapId);
         if (!cardsBox && parentBox && parentBox.parentNode) {
@@ -1371,50 +2012,6 @@ export const FINANCE_MOBILE_JS = `
                 return td ? cleanF(td) : '';
               };
 
-              var nameTd = findTd(['col-user__name', 'ad']);
-              var first = '';
-              var serviceBadgesHtml = '';
-              var primaryServiceName = 'Təhsil haqqı';
-              var primaryServiceIcon = 'fas fa-graduation-cap';
-              if (nameTd) {
-                var nameLink = nameTd.querySelector('a.student-history-btn, a.edit');
-                if (nameLink) {
-                  first = cleanF(nameLink);
-                } else {
-                  var cloneTd = nameTd.cloneNode(true);
-                  var holder = cloneTd.querySelector('.sub-contracts-data-holder');
-                  if (holder && holder.parentNode) holder.parentNode.removeChild(holder);
-                  var tBtn = cloneTd.querySelector('.toggle-sub-contracts-btn');
-                  if (tBtn && tBtn.parentNode) tBtn.parentNode.removeChild(tBtn);
-                  first = cleanF(cloneTd);
-                }
-                var sWrap = nameTd.querySelector('.d-inline-flex');
-                if (sWrap) {
-                  serviceBadgesHtml = sWrap.innerHTML;
-                  var firstBadge = sWrap.querySelector('span.badge');
-                  if (firstBadge) {
-                    var bTitle = firstBadge.getAttribute('title') || firstBadge.getAttribute('data-bs-original-title') || '';
-                    if (bTitle) {
-                      primaryServiceName = bTitle.split('—')[0].split('-')[0].trim() || primaryServiceName;
-                    }
-                    var bIco = firstBadge.querySelector('i');
-                    if (bIco && bIco.className) primaryServiceIcon = bIco.className;
-                  }
-                }
-              }
-
-              var code = findVal(['col-code', 'kod']) || '';
-              var ctype = findVal(['contract_type', 'növü']) || primaryServiceName;
-              var surname = findVal(['col-user__surname', 'soyad']) || '';
-              var fatherName = findVal(['col-user__father_name', 'ata adı']) || '';
-              var cls = findVal(['col-class', 'sinif']) || '-';
-              var totalAmt = findVal(['col-total_amount', 'müqavilə məbləği', 'məbləğ']) || '0.00 AZN';
-              var finalAmt = findVal(['col-final_amount', 'ödəyəcəyi', 'güzəşt']) || totalAmt;
-              var paidAmt = findVal(['col-payments_sum_amount', 'ödənilən', 'ödənilib', 'paid']) || '0.00 AZN';
-              var debtAmt = findVal(['col-remaining_debt', 'qalıq borc', 'qalıq', 'borc', 'debt']) || '0.00 AZN';
-              var status = findVal(['col-status', 'status']) || '';
-              var approval = findVal(['col-director_approval_status', 'təsdiq statusu', 'təsdiq']) || '';
-              var fullName = [first, surname].filter(Boolean).join(' ') || code || 'Müqavilə';
               var actionCol = null;
               for (var ai = 0; ai < tds.length; ai++) {
                 if (tds[ai].classList.contains('actions-column')) {
@@ -1423,6 +2020,158 @@ export const FINANCE_MOBILE_JS = `
                 }
               }
               if (!actionCol) actionCol = tds[tds.length - 1];
+
+              if (isPendingPay) {
+                // PendingPaymentsDatatable columns: [checkbox?], ID, Şagird, Valideyn, Müqavilə növü, Müqavilə kodu, Məbləğ, Tarix, Status, Əməliyyatlar
+                var hasCbCol = tds[0] && (tds[0].classList.contains('col-checkbox') || !!tds[0].querySelector('input[type="checkbox"]'));
+                var pOff = hasCbCol ? 1 : 0;
+                var colTxt = function(idx) { return tds[idx] ? cleanF(tds[idx]) : ''; };
+
+                var pStudent = findVal(['col-student_name', 'şagird']) || colTxt(pOff + 1) || 'Şagird';
+                var pParent = findVal(['col-parent_name', 'valideyn']) || colTxt(pOff + 2) || '';
+                var pType = findVal(['col-contract_type', 'müqavilə növü', 'növü']) || colTxt(pOff + 3) || '';
+                var pCode = findVal(['col-contract_code', 'müqavilə kodu', 'kod']) || colTxt(pOff + 4) || '';
+                var pAmount = findVal(['col-amount', 'məbləğ']) || colTxt(pOff + 5) || '0.00 AZN';
+                var pDate = findVal(['col-payment_date', 'tarix']) || colTxt(pOff + 6) || '-';
+                var pStatus = findVal(['col-status', 'status']) || colTxt(pOff + 7) || '';
+
+                var origApproveBtn = actionCol ? actionCol.querySelector('.btn-approve-pending') : null;
+                var origRejectBtn = actionCol ? actionCol.querySelector('.btn-reject-pending') : null;
+
+                var pCard = document.createElement('div');
+                pCard.className = 'ifi-card';
+                pCard.innerHTML = '<div class="ifi-top">'
+                  +   '<div class="ifi-name"><span>' + escF(pStudent) + '</span></div>'
+                  +   (pStatus ? '<span class="ist-chip active">' + escF(pStatus) + '</span>' : '')
+                  + '</div>'
+                  + '<div class="ifi-sub">'
+                  +   (pParent && pParent !== '-' ? '<span class="ist-chip"><i class="fas fa-user"></i>' + escF(pParent) + '</span>' : '')
+                  +   (pType && pType !== '-' ? '<span class="ist-chip">' + escF(pType) + '</span>' : '')
+                  +   (pCode && pCode !== '-' ? '<span class="ist-chip cls">' + escF(pCode) + '</span>' : '')
+                  + '</div>'
+                  + '<div class="ifi-amounts" style="grid-template-columns:repeat(2,minmax(0,1fr))!important;">'
+                  +   '<div class="ifi-amt-box"><div class="ifi-amt-k">Məbləğ</div><div class="ifi-amt-v paid">' + escF(pAmount) + '</div></div>'
+                  +   '<div class="ifi-amt-box"><div class="ifi-amt-k">Tarix</div><div class="ifi-amt-v">' + escF(pDate) + '</div></div>'
+                  + '</div>'
+                  + ((origApproveBtn || origRejectBtn)
+                    ? ('<div class="ifi-card-foot">'
+                      + (origApproveBtn ? '<button type="button" class="ifi-foot-btn success js-pend-approve"><i class="fas fa-check"></i><span>Təsdiqlə</span></button>' : '')
+                      + (origRejectBtn ? '<button type="button" class="ifi-foot-btn danger js-pend-reject"><i class="fas fa-times"></i><span>İmtina et</span></button>' : '')
+                      + '</div>')
+                    : '');
+
+                var pApproveEl = pCard.querySelector('.js-pend-approve');
+                if (pApproveEl && origApproveBtn) {
+                  pApproveEl.addEventListener('click', function(ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (window.jQuery) window.jQuery(origApproveBtn).trigger('click');
+                    else origApproveBtn.click();
+                  });
+                }
+                var pRejectEl = pCard.querySelector('.js-pend-reject');
+                if (pRejectEl && origRejectBtn) {
+                  pRejectEl.addEventListener('click', function(ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (window.jQuery) window.jQuery(origRejectBtn).trigger('click');
+                    else origRejectBtn.click();
+                  });
+                }
+
+                pCard.addEventListener('click', function() {
+                  var pBadges = (pParent && pParent !== '-' ? '<span class="ist-chip">' + escF(pParent) + '</span>' : '')
+                    + (pType && pType !== '-' ? '<span class="ist-chip">' + escF(pType) + '</span>' : '')
+                    + (pStatus ? '<span class="ist-chip active">' + escF(pStatus) + '</span>' : '');
+                  openFinanceSheet(pStudent, pBadges, [{
+                    serviceName: pType || 'Gözləyən ödəniş',
+                    icon: 'fas fa-clock',
+                    code: pCode,
+                    totalAmt: pAmount,
+                    finalAmt: pAmount,
+                    paidAmt: pAmount,
+                    debtAmt: '0.00 AZN',
+                    status: pStatus,
+                    approval: '',
+                    actionCol: actionCol,
+                    customMetrics: [
+                      { k: 'Məbləğ', v: pAmount, color: '#059669' },
+                      { k: 'Tarix', v: pDate },
+                      { k: 'Müqavilə kodu', v: pCode || '-' },
+                      { k: 'Status', v: pStatus || '-' }
+                    ]
+                  }]);
+                });
+                cw.appendChild(pCard);
+                return;
+              }
+
+              var nameTd = findTd(['col-user__name', 'col-name', 'ad']);
+              var first = '';
+              var serviceBadgesHtml = '';
+              var primaryServiceName = isParentPay ? 'Valideyn ödənişləri' : 'Təhsil haqqı';
+              var primaryServiceIcon = isParentPay ? 'fas fa-users' : 'fas fa-graduation-cap';
+              var directHistoryUrl = '';
+              if (nameTd) {
+                var nameLink = nameTd.querySelector('a.student-history-btn, a.edit');
+                if (nameLink) {
+                  first = cleanF(nameLink);
+                  var nlHref = nameLink.getAttribute('href') || '';
+                  if (nlHref && nlHref !== '#' && nlHref.indexOf('javascript:') !== 0) {
+                    directHistoryUrl = nlHref;
+                  }
+                } else {
+                  var cloneTd = nameTd.cloneNode(true);
+                  var holder = cloneTd.querySelector('.sub-contracts-data-holder');
+                  if (holder && holder.parentNode) holder.parentNode.removeChild(holder);
+                  var tBtn = cloneTd.querySelector('.toggle-sub-contracts-btn');
+                  if (tBtn && tBtn.parentNode) tBtn.parentNode.removeChild(tBtn);
+                  first = cleanF(cloneTd);
+                }
+                // Extract ONLY the <span class="badge"> icons (never copy the <a> student name link!)
+                var badgeNodes = nameTd.querySelectorAll('span.badge');
+                if (badgeNodes && badgeNodes.length) {
+                  var bHtmlParts = [];
+                  for (var bi = 0; bi < badgeNodes.length; bi++) {
+                    bHtmlParts.push(badgeNodes[bi].outerHTML);
+                  }
+                  serviceBadgesHtml = bHtmlParts.join('');
+                  var firstBadge = badgeNodes[0];
+                  var bTitle = firstBadge.getAttribute('title') || firstBadge.getAttribute('data-bs-original-title') || '';
+                  if (bTitle) {
+                    primaryServiceName = bTitle.split('—')[0].split('-')[0].trim() || primaryServiceName;
+                  }
+                  var bIco = firstBadge.querySelector('i');
+                  if (bIco && bIco.className) primaryServiceIcon = bIco.className;
+                }
+              }
+
+              // Also check actionCol for a history button href (covers ParentPaymentsDatatable & StudentPaymentsDatatable!)
+              if (!directHistoryUrl && actionCol) {
+                var histAnchor = actionCol.querySelector('a.edit, a.history-btn, a[href*="/payments"], a[href*="/parent-history/"]');
+                if (histAnchor) {
+                  var haHref = histAnchor.getAttribute('href') || '';
+                  if (haHref && haHref !== '#' && haHref.indexOf('javascript:') !== 0) {
+                    directHistoryUrl = haHref;
+                  }
+                }
+              }
+
+              var code = findVal(['col-code', 'kod']) || '';
+              var ctype = findVal(['contract_type', 'növü']) || (isParentPay ? '' : primaryServiceName);
+              var surname = findVal(['col-user__surname', 'col-surname', 'soyad']) || '';
+              var fatherName = findVal(['col-user__father_name', 'col-father_name', 'ata adı']) || '';
+              var childrenCount = isParentPay ? findVal(['col-children_count', 'uşaq sayı', 'uşaq']) : '';
+              var cls = isParentPay
+                ? (childrenCount ? (childrenCount + ' uşaq') : '')
+                : (findVal(['col-class', 'sinif']) || '-');
+              var totalAmt = findVal(['col-total_amount', 'col-contract_amount', 'müqavilə məbləği', 'məbləğ']) || '0.00 AZN';
+              var finalAmt = findVal(['col-final_amount', 'col-to_be_paid', 'ödəyəcəyi']) || totalAmt;
+              var paidAmt = findVal(['col-payments_sum_amount', 'col-paid_amount', 'ödənilən', 'ödənilib', 'paid']) || '0.00 AZN';
+              var debtAmt = findVal(['col-remaining_debt', 'col-total_debt', 'qalıq borc', 'qalıq', 'borc', 'debt']) || '0.00 AZN';
+              var status = findVal(['col-status', 'status']) || '';
+              var approval = findVal(['col-director_approval_status', 'təsdiq statusu', 'təsdiq']) || '';
+              var fullName = [first, surname].filter(Boolean).join(' ') || code || 'Müqavilə';
 
               // Build list of ALL contracts for this student (Primary + Secondary from hidden sub-table)
               var contractsList = [{
@@ -1460,18 +2209,27 @@ export const FINANCE_MOBILE_JS = `
                 }
               }
 
+              var openRowSheet = function() {
+                var badges = (fatherName ? '<span class="ist-chip">' + escF(fatherName) + '</span>' : '')
+                  + (cls && cls !== '-' ? '<span class="ist-chip cls">' + escF(cls) + '</span>' : '')
+                  + (contractsList.length === 1 && ctype ? '<span class="ist-chip">' + escF(ctype) + '</span>' : '')
+                  + (contractsList.length === 1 && status ? '<span class="ist-chip active">' + escF(status) + '</span>' : '');
+                openFinanceSheet(fullName, badges, contractsList);
+              };
+
               var extraCount = contractsList.length - 1;
               var card = document.createElement('div');
               card.className = 'ifi-card';
               card.innerHTML = '<div class="ifi-top">'
                 +   '<div class="ifi-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
-                +     '<span>' + escF(fullName) + '</span>'
+                +     '<span class="' + (directHistoryUrl ? 'ifi-name-link js-open-history' : '') + '">' + escF(fullName) + '</span>'
                 +     (serviceBadgesHtml ? '<span style="display:inline-flex;gap:4px;align-items:center;">' + serviceBadgesHtml + '</span>' : '')
                 +     (extraCount > 0 ? '<span class="ifi-more-pill">+' + extraCount + ' xidmət</span>' : '')
                 +   '</div>'
                 +   (cls && cls !== '-' ? '<span class="ist-chip cls">' + escF(cls) + '</span>' : '')
                 + '</div>'
                 + '<div class="ifi-sub">'
+                +   (fatherName ? '<span class="ist-chip">' + escF(fatherName) + '</span>' : '')
                 +   (ctype ? '<span class="ist-chip">' + escF(ctype) + '</span>' : '')
                 +   (status ? '<span class="ist-chip active">' + escF(status) + '</span>' : '')
                 +   (approval ? '<span class="ist-chip">' + escF(approval) + '</span>' : '')
@@ -1480,14 +2238,37 @@ export const FINANCE_MOBILE_JS = `
                 +   '<div class="ifi-amt-box"><div class="ifi-amt-k">Ödəyəcəyi</div><div class="ifi-amt-v">' + escF(finalAmt) + '</div></div>'
                 +   '<div class="ifi-amt-box"><div class="ifi-amt-k">Ödənilib</div><div class="ifi-amt-v paid">' + escF(paidAmt) + '</div></div>'
                 +   '<div class="ifi-amt-box"><div class="ifi-amt-k">Qalıq</div><div class="ifi-amt-v debt">' + escF(debtAmt) + '</div></div>'
-                + '</div>';
+                + '</div>'
+                + (mode === 'payments'
+                  ? ('<div class="ifi-card-foot">'
+                    + (directHistoryUrl ? '<button type="button" class="ifi-foot-btn primary js-open-history"><i class="fas fa-history"></i><span>Ödəniş tarixçəsi</span></button>' : '')
+                    + '<button type="button" class="ifi-foot-btn js-open-actions"><i class="fas fa-ellipsis-h"></i><span>Əməliyyatlar</span></button>'
+                    + '</div>')
+                  : '');
+
+              var histTriggers = card.querySelectorAll('.js-open-history');
+              for (var ht = 0; ht < histTriggers.length; ht++) {
+                histTriggers[ht].addEventListener('click', function(ev) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  if (directHistoryUrl) {
+                    openPaymentsModalByUrl(directHistoryUrl, fullName);
+                  } else {
+                    openRowSheet();
+                  }
+                });
+              }
+              var actTrigger = card.querySelector('.js-open-actions');
+              if (actTrigger) {
+                actTrigger.addEventListener('click', function(ev) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  openRowSheet();
+                });
+              }
 
               card.addEventListener('click', function() {
-                var badges = (fatherName ? '<span class="ist-chip">' + escF(fatherName) + '</span>' : '')
-                  + (cls && cls !== '-' ? '<span class="ist-chip cls">' + escF(cls) + '</span>' : '')
-                  + (contractsList.length === 1 && ctype ? '<span class="ist-chip">' + escF(ctype) + '</span>' : '')
-                  + (contractsList.length === 1 && status ? '<span class="ist-chip active">' + escF(status) + '</span>' : '');
-                openFinanceSheet(fullName, badges, contractsList);
+                openRowSheet();
               });
               cw.appendChild(card);
             })(rows[r]);
@@ -1503,6 +2284,7 @@ export const FINANCE_MOBILE_JS = `
         if (window.jQuery) {
           window.jQuery(tableEl).on('draw.dt', function() { render(); });
         }
+        return render;
       };
 
       if (invTable && !window.__idrakInvoicesBound) {
@@ -1513,6 +2295,11 @@ export const FINANCE_MOBILE_JS = `
           window.jQuery(document).off('click.idrakHistoryBtn').on('click.idrakHistoryBtn', '.history-btn', function(e) {
             e.preventDefault();
             e.stopPropagation();
+            var href = window.jQuery(this).attr('href');
+            if (href && href !== '#' && href.indexOf('javascript:') !== 0) {
+              openPaymentsModalByUrl(href, '');
+              return;
+            }
             var id = window.jQuery(this).attr('data-id') || window.jQuery(this).attr('data-contract-id');
             if (id) {
               openPaymentsModalForInvoice(id);
@@ -1522,8 +2309,35 @@ export const FINANCE_MOBILE_JS = `
       }
       if (payTables.length > 0 && !window.__idrakPaymentsBound) {
         window.__idrakPaymentsBound = true;
+        // Shorten #paymentTabs button labels cleanly so 3-column mobile segmented bar never collides
+        var tabLabelMap = {
+          'student-tab': '<i class="fas fa-user-graduate"></i><span>Şagirdlər</span>',
+          'parent-tab': '<i class="fas fa-users"></i><span>Valideynlər</span>',
+          'pending-tab': '<i class="fas fa-clock"></i><span>Gözləyən</span>'
+        };
+        for (var tId in tabLabelMap) {
+          var tBtnEl = document.getElementById(tId);
+          if (tBtnEl) tBtnEl.innerHTML = tabLabelMap[tId];
+        }
+
+        var renderers = [];
         for (var pt = 0; pt < payTables.length; pt++) {
-          bindDatatableCards(payTables[pt], 'idrak-pay-cards-' + payTables[pt].id, 'payments');
+          var rFn = bindDatatableCards(payTables[pt], 'idrak-pay-cards-' + payTables[pt].id, 'payments');
+          if (typeof rFn === 'function') renderers.push(rFn);
+        }
+
+        // Re-render cards cleanly whenever user switches between Student / Parent / Pending tabs
+        var paymentTabsEl = document.getElementById('paymentTabs');
+        if (paymentTabsEl) {
+          var reRenderAll = function() {
+            setTimeout(function() {
+              for (var ri = 0; ri < renderers.length; ri++) {
+                try { renderers[ri](); } catch (re) {}
+              }
+            }, 180);
+          };
+          paymentTabsEl.addEventListener('shown.bs.tab', reRenderAll);
+          paymentTabsEl.addEventListener('click', reRenderAll);
         }
       }
     }

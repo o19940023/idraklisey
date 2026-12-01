@@ -2,6 +2,7 @@ import React from 'react';
 import { PortalWebViewScreen } from '@/components/PortalWebViewScreen';
 import {
   isAdmissionsRole,
+  isFinanceRole,
   isHrRole,
   isItRole,
   isParentRole,
@@ -13,6 +14,7 @@ import { usePortal } from '@/context/PortalContext';
 export default function AssignmentsScreen() {
   const { user, menu, selectedChildId } = usePortal();
   const isIt = isItRole(user.role, menu);
+  const isFinance = isFinanceRole(user.role, menu);
   const isHr = isHrRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isParent = isParentRole(user.role);
@@ -23,6 +25,16 @@ export default function AssignmentsScreen() {
         key="it-profile"
         initialUrl={PORTAL_URLS.profile}
         defaultTitle="Profilim"
+      />
+    );
+  }
+
+  if (isFinance) {
+    return (
+      <PortalWebViewScreen
+        key="finance-bank-accounts"
+        initialUrl={PORTAL_URLS.bankAccounts}
+        defaultTitle="Bank və Kassa Hesabları"
       />
     );
   }

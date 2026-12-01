@@ -44,7 +44,7 @@ export const IT_HOME_MOBILE_CSS = `
     padding: 0 !important;
   }
 
-  #idrak-teacher-home-row#idrak-teacher-home-row {
+  .idrak-it-home-active #idrak-teacher-home-row#idrak-teacher-home-row {
     display: none !important;
   }
 

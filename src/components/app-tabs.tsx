@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 import {
   BRAND_COLORS,
   isAdmissionsRole,
+  isFinanceRole,
   isHrRole,
   isItRole,
   isParentRole,
@@ -18,6 +19,7 @@ export default function AppTabs() {
   const { user, menu } = usePortal();
 
   const isIt = isItRole(user.role, menu);
+  const isFinance = isFinanceRole(user.role, menu);
   const isHr = isHrRole(user.role, menu);
   const isTeacher = isTeacherRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
@@ -30,54 +32,73 @@ export default function AppTabs() {
     !isAdmissions &&
     !isHr &&
     !isIt &&
+    !isFinance &&
     (isTeacher || (menu.length === 0 ? true : menuContainsUrl(menu, '/operations/attendance')));
 
   // Tab 2 (schedule)
-  const tab2Label = isIt ? 'Tiketlər' : isHr ? 'İşçilər' : isAdmissions ? 'Şagirdlər' : 'Cədvəl';
+  const tab2Label = isIt
+    ? 'Tiketlər'
+    : isFinance
+      ? 'Ödənişlər'
+      : isHr
+        ? 'İşçilər'
+        : isAdmissions
+          ? 'Şagirdlər'
+          : 'Cədvəl';
   const tab2Sf = (isIt
     ? { default: 'ticket', selected: 'ticket.fill' }
-    : isHr || isAdmissions
-      ? { default: 'person.3', selected: 'person.3.fill' }
-      : { default: 'calendar', selected: 'calendar' }) as { default: any; selected: any };
-  const tab2Md = (isIt ? 'support_agent' : isHr || isAdmissions ? 'groups' : 'calendar_month') as any;
+    : isFinance
+      ? { default: 'creditcard', selected: 'creditcard.fill' }
+      : isHr || isAdmissions
+        ? { default: 'person.3', selected: 'person.3.fill' }
+        : { default: 'calendar', selected: 'calendar' }) as { default: any; selected: any };
+  const tab2Md = (isIt ? 'support_agent' : isFinance ? 'payments' : isHr || isAdmissions ? 'groups' : 'calendar_month') as any;
 
   // Tab 3 (journal)
   const tab3Label = isIt
     ? 'Bildirişlər'
-    : isHr
-      ? 'Müqavilələr'
-      : isAdmissions
-        ? 'Qəbul'
-        : canAccessJournal
-          ? 'Jurnal'
-          : 'Qeydlər';
+    : isFinance
+      ? 'Kassa'
+      : isHr
+        ? 'Müqavilələr'
+        : isAdmissions
+          ? 'Qəbul'
+          : canAccessJournal
+            ? 'Jurnal'
+            : 'Qeydlər';
   const tab3Sf = (isIt
     ? { default: 'bell', selected: 'bell.fill' }
-    : isHr
-      ? { default: 'doc.text', selected: 'doc.text.fill' }
-      : isAdmissions
-        ? { default: 'person.badge.plus', selected: 'person.badge.plus' }
-        : canAccessJournal
-          ? { default: 'checklist', selected: 'checklist' }
-          : { default: 'note.text', selected: 'note.text' }) as { default: any; selected: any };
-  const tab3Md = (isIt ? 'notifications' : isHr ? 'description' : isAdmissions ? 'how_to_reg' : canAccessJournal ? 'fact_check' : 'description') as any;
+    : isFinance
+      ? { default: 'book.pages', selected: 'book.pages.fill' }
+      : isHr
+        ? { default: 'doc.text', selected: 'doc.text.fill' }
+        : isAdmissions
+          ? { default: 'person.badge.plus', selected: 'person.badge.plus' }
+          : canAccessJournal
+            ? { default: 'checklist', selected: 'checklist' }
+            : { default: 'note.text', selected: 'note.text' }) as { default: any; selected: any };
+  const tab3Md = (isIt ? 'notifications' : isFinance ? 'account_balance_wallet' : isHr ? 'description' : isAdmissions ? 'how_to_reg' : canAccessJournal ? 'fact_check' : 'description') as any;
 
   // Tab 4 (assignments)
   const tab4Label = isIt
     ? 'Profil'
-    : isHr
-      ? 'Davamiyyət'
-      : isAdmissions
-        ? 'Valideynlər'
-        : 'Tapşırıqlar';
+    : isFinance
+      ? 'Hesablar'
+      : isHr
+        ? 'Davamiyyət'
+        : isAdmissions
+          ? 'Valideynlər'
+          : 'Tapşırıqlar';
   const tab4Sf = (isIt
     ? { default: 'person.circle', selected: 'person.circle.fill' }
-    : isHr
-      ? { default: 'checklist', selected: 'checklist' }
-      : isAdmissions
-        ? { default: 'person.2', selected: 'person.2.fill' }
-        : { default: 'doc.text', selected: 'doc.text.fill' }) as { default: any; selected: any };
-  const tab4Md = (isIt ? 'account_circle' : isHr ? 'fact_check' : isAdmissions ? 'family_restroom' : 'assignment') as any;
+    : isFinance
+      ? { default: 'building.columns', selected: 'building.columns.fill' }
+      : isHr
+        ? { default: 'checklist', selected: 'checklist' }
+        : isAdmissions
+          ? { default: 'person.2', selected: 'person.2.fill' }
+          : { default: 'doc.text', selected: 'doc.text.fill' }) as { default: any; selected: any };
+  const tab4Md = (isIt ? 'account_circle' : isFinance ? 'account_balance' : isHr ? 'fact_check' : isAdmissions ? 'family_restroom' : 'assignment') as any;
 
   return (
     <NativeTabs

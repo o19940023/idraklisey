@@ -20,6 +20,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import * as Notifications from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
+import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -139,8 +141,11 @@ export function PortalWebViewScreen({
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
+      if (!isLoading) {
+        hidePageMask();
+      }
       return () => setIsFocused(false);
-    }, [])
+    }, [hidePageMask, isLoading])
   );
 
   // Memoize source & lightweight core beforeLoad script so WebView NEVER spuriously reloads
@@ -181,6 +186,27 @@ export function PortalWebViewScreen({
     webViewRef.current?.injectJavaScript(js);
     clearPendingRoleSwitch();
   }, [listenToDrawerNav, pendingRoleSwitch, clearPendingRoleSwitch]);
+
+  // Yeni tətbiq versiyasında (məs: 2.0.2 -> 2.0.3) köhnə WebView keşini yalnız 1 dəfə təmizlə
+  useEffect(() => {
+    if (!listenToDrawerNav) return;
+    const ver = `${Constants.expoConfig?.version || '2.0.3'}-${Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || '54'}`;
+    const cacheKey = 'idrak_webview_cache_ver';
+    (async () => {
+      try {
+        const prev = await SecureStore.getItemAsync(cacheKey);
+        if (prev !== ver) {
+          (webViewRef.current as unknown as { clearCache?: (disk: boolean) => void } | null)?.clearCache?.(true);
+          webViewRef.current?.injectJavaScript(
+            `(function(){try{if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}}catch(e){}})();true;`
+          );
+          await SecureStore.setItemAsync(cacheKey, ver);
+        }
+      } catch {
+        // ignore SecureStore errors
+      }
+    })();
+  }, [listenToDrawerNav]);
 
   // İstifadəçi daxil olduqda push bildiriş tokenini (FCM + Expo) serverə qeydiyyat et
   const pushRegisteredForUserRef = useRef<string>('');
@@ -346,6 +372,7 @@ export function PortalWebViewScreen({
           return;
         }
         if (msg.type === 'NO_ROLE_REQUIRED') {
+          hidePageMask();
           setIsLoginRequired(false);
           setLoginError(null);
           clearPendingLogin();
@@ -364,6 +391,7 @@ export function PortalWebViewScreen({
           setIsLoginRequired(false);
           setLoginError(null);
           clearPendingLogin();
+          setTimeout(() => hidePageMask(), 220);
           if (msg.url) {
             liveUrlRef.current = String(msg.url);
           }
@@ -626,11 +654,10 @@ export function PortalWebViewScreen({
             thirdPartyCookiesEnabled
             domStorageEnabled
             javaScriptEnabled
-            // Cache: disk cache'i tut ama HTML'i her yüklemede sunucuyla doğrula.
-            // Böylece güncelleme sonrası 0.3 sn eski versiya flaşı olmaz.
+            // Cache: JS/CSS assetlərini keşdə saxla ki, səhifə keçidləri ani və stabil işləsin.
             cacheEnabled={true}
             cacheMode="LOAD_DEFAULT"
-            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/2.0.2`}
+            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/2.0.3`}
             scrollEnabled
             nestedScrollEnabled
             overScrollMode="always"
@@ -648,12 +675,17 @@ export function PortalWebViewScreen({
               setIsLoading(true);
               if (maskSafetyTimerRef.current) {
                 clearTimeout(maskSafetyTimerRef.current);
-                maskSafetyTimerRef.current = null;
               }
               // Reset hub dedup only when actually navigating to a DIFFERENT url,
               // so a same-page onLoadEnd (e.g. hash change) never re-injects the hub.
               lastHubInjectedRef.current = '';
               setIsPageMaskVisible(true);
+              // Safety net if iOS WKWebView bfcache / back-swipe fires onLoadStart without onLoadEnd
+              maskSafetyTimerRef.current = setTimeout(() => {
+                setIsLoading(false);
+                setIsPageMaskVisible(false);
+                maskSafetyTimerRef.current = null;
+              }, 3500);
             }}
             onLoadEnd={(syntheticEvent) => {
               setIsLoading(false);
@@ -672,12 +704,12 @@ export function PortalWebViewScreen({
               if (maskSafetyTimerRef.current) {
                 clearTimeout(maskSafetyTimerRef.current);
               }
-              // Maske 900ms yerine MOBILE_UI_READY'ye kadar kalir; bu guvenlik suresi
+              // Maske MOBILE_UI_READY'ye kadar kalir; bu guvenlik suresi
               // yalnizca script sessizce patlarsa devreye girer (eski sayfa flaşını önler).
               maskSafetyTimerRef.current = setTimeout(() => {
                 setIsPageMaskVisible(false);
                 maskSafetyTimerRef.current = null;
-              }, 3000);
+              }, 1400);
               if (heroMeasuredHeight > 100) {
                 syncHeroPaddingToWeb(heroMeasuredHeight);
                 setTimeout(() => syncHeroPaddingToWeb(heroMeasuredHeight), 150);

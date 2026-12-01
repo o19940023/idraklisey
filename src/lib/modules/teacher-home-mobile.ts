@@ -28,6 +28,14 @@ export const TEACHER_HOME_MOBILE_CSS = `
     display: none !important;
   }
 
+  #idrak-teacher-home-row#idrak-teacher-home-row,
+  #idrak-teacher-home-row {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   #idrak-teacher-home {
     display: flex !important;
     flex-direction: column !important;
@@ -455,17 +463,32 @@ export const TEACHER_HOME_MOBILE_CSS = `
 
 export const TEACHER_HOME_MOBILE_JS = `
 (function () {
+  var attempts = 0;
+  var maxAttempts = 35;
+
   try {
-    if (document.getElementById('idrak-teacher-home')) return;
-
-    var dash = document.querySelector('.dashboard-page');
-    if (!dash) return;
-
-    var roleEl = document.querySelector('#page-header-user-dropdown small, .vertical-menu small, .user-name-text small');
-    var roleTxt = roleEl ? (roleEl.textContent || '').trim().toLowerCase() : '';
-    if (!roleTxt && window.IDRAK_USER && window.IDRAK_USER.role) {
-      roleTxt = String(window.IDRAK_USER.role).toLowerCase();
+    if (!document.getElementById('idrak-teacher-home-style')) {
+      var tStyle = document.createElement('style');
+      tStyle.id = 'idrak-teacher-home-style';
+      tStyle.textContent = ${JSON.stringify(TEACHER_HOME_MOBILE_CSS)};
+      (document.head || document.documentElement).appendChild(tStyle);
     }
+  } catch (se) {}
+
+  function tryInitTeacherHome() {
+    attempts++;
+    try {
+      if (document.getElementById('idrak-teacher-home')) return true;
+
+      var dash = document.querySelector('.dashboard-page') || document.querySelector('.page-content');
+      if (!dash) return false;
+
+      var roleEl = document.querySelector('#page-header-user-dropdown small, .vertical-menu small, .user-name-text small');
+      var breadcrumbEl = document.querySelector('.breadcrumb-item.active, .page-title-right');
+      var roleTxt = (window.__IDRAK_USER_ROLE || (roleEl ? roleEl.textContent : '') || (breadcrumbEl ? breadcrumbEl.textContent : '') || '').trim().toLowerCase();
+      if (!roleTxt && window.IDRAK_USER && window.IDRAK_USER.role) {
+        roleTxt = String(window.IDRAK_USER.role).toLowerCase();
+      }
 
     // Check if role is Teacher
     var isTeacherRole = (
@@ -494,6 +517,21 @@ export const TEACHER_HOME_MOBILE_JS = `
       roleNorm.indexOf('texnologiya') !== -1 ||
       roleNorm.indexOf('ittd') !== -1 ||
       roleNorm.indexOf('texniki d') !== -1 ||
+      roleNorm.indexOf('sinif r') !== -1 ||
+      roleNorm.indexOf('sinif rehber') !== -1 ||
+      roleNorm.indexOf('homeroom') !== -1 ||
+      roleNorm.indexOf('muavin') !== -1 ||
+      roleNorm.indexOf('direktor m') !== -1 ||
+      roleNorm.indexOf('xezinedar') !== -1 ||
+      roleNorm.indexOf('xəzinədar') !== -1 ||
+      roleNorm.indexOf('muhasib') !== -1 ||
+      roleNorm.indexOf('mühasib') !== -1 ||
+      roleNorm.indexOf('kassir') !== -1 ||
+      roleNorm.indexOf('kitabxana') !== -1 ||
+      roleNorm.indexOf('metodbirlesme') !== -1 ||
+      roleTxt.indexOf('metodbirləşmə') !== -1 ||
+      roleNorm.indexOf('nezaretci') !== -1 ||
+      roleTxt.indexOf('nəzarətçi') !== -1 ||
       roleTxt.indexOf('super') !== -1 ||
       roleTxt.indexOf('hr') !== -1 ||
       roleTxt.indexOf('insan resurs') !== -1 ||
@@ -506,7 +544,7 @@ export const TEACHER_HOME_MOBILE_JS = `
       roleTxt.indexOf('student') !== -1
     );
 
-    if ((!isTeacherRole && !hasTeacherWidget) || isExcluded) return;
+    if ((!isTeacherRole && !hasTeacherWidget) || isExcluded) return false;
 
     dash.classList.add('idrak-teacher-home-active');
 
@@ -552,10 +590,14 @@ export const TEACHER_HOME_MOBILE_JS = `
       }
     } catch (e) {}
 
-    // Scrape Pending Reports
+    // Scrape Pending Reports (safe without :has)
     var pendingReports = [];
     try {
-      var missingCard = dash.querySelector('.card.border-warning, .card:has(.fa-clipboard-list)');
+      var missingCard = dash.querySelector('.card.border-warning');
+      if (!missingCard) {
+        var clipIcon = dash.querySelector('.fa-clipboard-list');
+        if (clipIcon && clipIcon.closest) missingCard = clipIcon.closest('.card');
+      }
       if (missingCard) {
         var items = missingCard.querySelectorAll('li.list-group-item');
         items.forEach(function (li) {
@@ -573,10 +615,14 @@ export const TEACHER_HOME_MOBILE_JS = `
       }
     } catch (e) {}
 
-    // Scrape Homeroom Class
+    // Scrape Homeroom Class (safe without :has)
     var homeroomData = null;
     try {
-      var hrCard = dash.querySelector('.card.bg-light:has(.text-primary)');
+      var hrCard = null;
+      var lightCards = dash.querySelectorAll('.card.bg-light');
+      for (var lc = 0; lc < lightCards.length; lc++) {
+        if (lightCards[lc].querySelector('.text-primary')) { hrCard = lightCards[lc]; break; }
+      }
       if (hrCard) {
         var h5 = hrCard.querySelector('h5');
         var countEl = hrCard.querySelector('.text-danger');
@@ -811,10 +857,25 @@ export const TEACHER_HOME_MOBILE_JS = `
           window.location.href = URLS.journal;
         }
       };
-    });
+      });
 
-  } catch (err) {
-    console.error('[IDRAK-MOBILE] Teacher Home Hub error:', err);
+      return true;
+    } catch (err) {
+      console.error('[IDRAK-MOBILE] Teacher Home Hub error:', err);
+      return false;
+    }
+  }
+
+  if (!tryInitTeacherHome()) {
+    var tmr = setInterval(function() {
+      if (tryInitTeacherHome() || attempts >= maxAttempts) {
+        clearInterval(tmr);
+      }
+    }, 120);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', tryInitTeacherHome);
+    }
+    window.addEventListener('load', tryInitTeacherHome);
   }
 })();
 `;

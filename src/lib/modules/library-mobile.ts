@@ -372,15 +372,29 @@ export const LIBRARY_MOBILE_CSS = `
   }
 
   /* 4. RESERVATION CREATE PAGE & ALL LIBRARY MODALS -> 2026 DARK-HEADER BOTTOM SHEETS */
+  body.idrak-library-mobile .modal {
+    z-index: 100060 !important;
+  }
+
   body.idrak-library-mobile .modal .modal-dialog {
-    margin: 12px !important;
+    margin: 0 !important;
+    max-width: 100vw !important;
+    width: 100vw !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 100061 !important;
   }
 
   body.idrak-library-mobile .modal .modal-content {
-    border-radius: 24px !important;
+    border-radius: 26px 26px 0 0 !important;
     border: none !important;
+    max-height: 92vh !important;
+    display: flex !important;
+    flex-direction: column !important;
     overflow: hidden !important;
-    box-shadow: 0 20px 50px rgba(8, 16, 40, 0.35) !important;
+    box-shadow: 0 -16px 48px rgba(8, 16, 40, 0.35) !important;
   }
 
   body.idrak-library-mobile .modal .modal-header {
@@ -388,6 +402,7 @@ export const LIBRARY_MOBILE_CSS = `
     color: #FFFFFF !important;
     padding: 15px 18px !important;
     border-bottom: none !important;
+    flex-shrink: 0 !important;
   }
 
   body.idrak-library-mobile .modal .modal-header .modal-title {
@@ -398,6 +413,31 @@ export const LIBRARY_MOBILE_CSS = `
 
   body.idrak-library-mobile .modal .modal-header .btn-close {
     filter: invert(1) grayscale(100%) brightness(200%) !important;
+  }
+
+  body.idrak-library-mobile .modal .modal-body,
+  body.idrak-library-mobile #cerate-modal #form-wrap {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 14px 16px calc(100px + env(safe-area-inset-bottom, 0px)) 16px !important;
+  }
+
+  body.idrak-library-mobile .modal .modal-footer {
+    flex-shrink: 0 !important;
+    padding: 12px 16px calc(92px + env(safe-area-inset-bottom, 0px)) 16px !important;
+    display: flex !important;
+    gap: 8px !important;
+    background: #FFFFFF !important;
+    border-top: 1px solid #E2E8F0 !important;
+  }
+
+  body.idrak-library-mobile .modal .modal-footer .btn {
+    flex: 1 1 0 !important;
+    height: 42px !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
   }
 
   body.idrak-library-mobile .form-control,
@@ -415,6 +455,14 @@ export const LIBRARY_MOBILE_JS = `
       if (path.indexOf('/academic/library') === -1) return;
 
       document.body.classList.add('idrak-library-mobile');
+
+      // Hoist all modals to document.body so they are never clipped by transformed/hidden containers
+      var libModals = document.querySelectorAll('.modal');
+      for (var lmi = 0; lmi < libModals.length; lmi++) {
+        if (libModals[lmi].parentNode && libModals[lmi].parentNode !== document.body) {
+          document.body.appendChild(libModals[lmi]);
+        }
+      }
 
       var isBooks = path.indexOf('/library/books') !== -1;
       var isLoans = path.indexOf('/library/loans') !== -1;
@@ -506,7 +554,12 @@ export const LIBRARY_MOBILE_JS = `
 
         var proxyCreate = document.getElementById('idrak-lib-proxy-create');
         if (proxyCreate && createBtn) {
-          proxyCreate.addEventListener('click', function() { createBtn.click(); });
+          proxyCreate.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (window.jQuery) window.jQuery(createBtn).trigger('click');
+            else createBtn.click();
+          });
         }
 
         var filterBtn = document.getElementById('idrak-lib-filter-btn');
@@ -611,24 +664,29 @@ export const LIBRARY_MOBILE_JS = `
           tds.forEach(function(td, cIdx) {
             var hName = (ths[cIdx] || '').toLowerCase();
             var txt = (td.textContent || '').replace(/\\s+/g, ' ').trim();
-            var btns = td.querySelectorAll('a.btn, button.btn, button[onclick], a[onclick], .edit, .delete, .btn-return, .btn-approve');
+            var btns = td.querySelectorAll('a.btn, button.btn, button[onclick], a[onclick], .edit, .delete, .basedelete, .delete-item, .btn-return, .btn-approve, .btn-reject, button[type="submit"]');
 
             if (btns.length > 0 || hName.indexOf('əməliyyat') !== -1 || hName.indexOf('action') !== -1) {
               btns.forEach(function(b) {
-                var bTxt = (b.textContent || '').replace(/\\s+/g, ' ').trim() || b.getAttribute('title') || b.getAttribute('data-original-title') || '';
+                var bTxt = (b.textContent || '').replace(/\\s+/g, ' ').trim()
+                  || b.getAttribute('data-bs-original-title')
+                  || b.getAttribute('data-original-title')
+                  || b.getAttribute('title')
+                  || '';
                 var bCls = (b.className || '').toLowerCase();
                 var iconEl = b.querySelector('i');
                 var iconHtml = iconEl ? iconEl.outerHTML : '';
-                if (!bTxt && bCls.indexOf('edit') !== -1) bTxt = 'Redaktə';
-                if (!bTxt && (bCls.indexOf('delete') !== -1 || bCls.indexOf('danger') !== -1)) bTxt = 'Sil';
-                if (!bTxt && bCls.indexOf('return') !== -1) bTxt = 'Qaytar';
-                if (!bTxt && bCls.indexOf('approve') !== -1) bTxt = 'Təsdiqlə';
+                if (!bTxt && (bCls.indexOf('edit') !== -1 || (iconEl && iconEl.className.indexOf('fa-pen') !== -1) || (iconEl && iconEl.className.indexOf('fa-edit') !== -1))) bTxt = 'Redaktə';
+                if (!bTxt && (bCls.indexOf('delete') !== -1 || bCls.indexOf('danger') !== -1 || (iconEl && iconEl.className.indexOf('fa-trash') !== -1))) bTxt = 'Sil';
+                if (!bTxt && (bCls.indexOf('return') !== -1 || (iconEl && iconEl.className.indexOf('fa-undo') !== -1))) bTxt = 'Qaytar';
+                if (!bTxt && (bCls.indexOf('approve') !== -1 || (iconEl && iconEl.className.indexOf('fa-check') !== -1))) bTxt = 'Təsdiqlə';
+                if (!bTxt && (bCls.indexOf('reject') !== -1 || (iconEl && iconEl.className.indexOf('fa-times') !== -1))) bTxt = 'İmtina';
                 if (!bTxt) bTxt = 'Bax';
 
                 var variant = '';
-                if (bCls.indexOf('btn-danger') !== -1 || bCls.indexOf('delete') !== -1) variant = 'is-danger';
+                if (bCls.indexOf('btn-danger') !== -1 || bCls.indexOf('delete') !== -1 || bCls.indexOf('reject') !== -1) variant = 'is-danger';
                 else if (bCls.indexOf('btn-success') !== -1 || bCls.indexOf('approve') !== -1 || bCls.indexOf('return') !== -1) variant = 'is-success';
-                else if (bCls.indexOf('btn-primary') !== -1) variant = 'is-primary';
+                else if (bCls.indexOf('btn-primary') !== -1 || bCls.indexOf('edit') !== -1) variant = 'is-primary';
 
                 var aid = actionMap.length;
                 actionMap.push(b);
@@ -677,14 +735,36 @@ export const LIBRARY_MOBILE_JS = `
         cardsRoot.innerHTML = html;
 
         // Proxy clicks directly to real underlying DataTable buttons/links
+        // NEVER navigate via window.location.href for AJAX/modal buttons (.edit, .basedelete, get-form, return-form, etc.)!
         cardsRoot.querySelectorAll('[data-lib-aid]').forEach(function(btn) {
-          btn.addEventListener('click', function() {
+          btn.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
             var aid = parseInt(btn.getAttribute('data-lib-aid'), 10);
             var target = actionMap[aid];
             if (!target) return;
-            if (target.tagName === 'A' && target.getAttribute('href') && target.getAttribute('href') !== '#' && target.getAttribute('href').indexOf('javascript:') !== 0) {
-              window.location.href = target.getAttribute('href');
-            } else if (window.jQuery) {
+
+            var tHref = (target.getAttribute('href') || '').trim();
+            var tCls = (target.className || '').toLowerCase();
+            var isAjaxOrModal = tCls.indexOf('edit') !== -1
+              || tCls.indexOf('delete') !== -1
+              || tCls.indexOf('return') !== -1
+              || tCls.indexOf('approve') !== -1
+              || tCls.indexOf('reject') !== -1
+              || tCls.indexOf('reserve') !== -1
+              || !!target.getAttribute('data-route')
+              || !!target.getAttribute('data-url')
+              || !!target.getAttribute('data-bs-toggle')
+              || !!target.getAttribute('onclick')
+              || tHref.indexOf('get-form') !== -1
+              || tHref.indexOf('get/form') !== -1
+              || tHref.indexOf('return-form') !== -1;
+
+            if (!isAjaxOrModal && target.tagName === 'A' && tHref && tHref !== '#' && tHref.indexOf('javascript:') !== 0) {
+              window.location.href = tHref;
+              return;
+            }
+            if (window.jQuery) {
               window.jQuery(target).trigger('click');
             } else {
               target.click();
