@@ -8,7 +8,7 @@
     "scheme": "idrakliseyi",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "az.idrak.liseyi",
+      "bundleIdentifier": "az.idrak.liseyi.public",
       "appleTeamId": "W24294ZD96",
       "buildNumber": "55",
       "supportsTablet": true,

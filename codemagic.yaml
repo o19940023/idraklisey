@@ -8,9 +8,9 @@ workflows:
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: az.idrak.liseyi
+        bundle_identifier: az.idrak.liseyi.public
       vars:
-        BUNDLE_ID: "az.idrak.liseyi"
+        BUNDLE_ID: "az.idrak.liseyi.public"
         CI: "1"
       node: 22.16.0
       xcode: latest

@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { PORTAL_BASE_URL } from '@/constants/portal';
 
 const ANDROID_PACKAGE = Constants.expoConfig?.android?.package || 'az.idrak.liseyi';
-const IOS_BUNDLE_ID = Constants.expoConfig?.ios?.bundleIdentifier || 'az.idrak.liseyi';
+const IOS_BUNDLE_ID = Constants.expoConfig?.ios?.bundleIdentifier || 'az.idrak.liseyi.public';
 
 export const STORE_URLS = {
   androidMarket: `market://details?id=${ANDROID_PACKAGE}`,
