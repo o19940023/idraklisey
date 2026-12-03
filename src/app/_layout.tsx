@@ -9,6 +9,7 @@ import AppTabs from '@/components/app-tabs';
 import { BiometricLockOverlay } from '@/components/BiometricLockOverlay';
 import { NativeDrawer } from '@/components/NativeDrawer';
 import { NativeLoginScreen } from '@/components/NativeLoginScreen';
+import { NativeMeetOverlay } from '@/components/NativeMeetOverlay';
 import { NativeNoRoleScreen } from '@/components/NativeNoRoleScreen';
 import { UpdateAvailableOverlay } from '@/components/UpdateAvailableOverlay';
 import { PortalProvider, usePortal } from '@/context/PortalContext';
@@ -34,6 +35,7 @@ function RootShell() {
       {isLoginRequired && <NativeLoginScreen />}
       <BiometricLockOverlay />
       <UpdateAvailableOverlay />
+      <NativeMeetOverlay />
     </View>
   );
 }

@@ -21,6 +21,19 @@ export interface NoRoleState {
   logoutUrl?: string;
 }
 
+export interface NativeMeetSession {
+  code: string;
+  title: string;
+  hostName: string;
+  isHost: boolean;
+  identity: string;
+  userName: string;
+  wsUrl: string;
+  shareUrl: string;
+  requireApproval: boolean;
+  nativeAuth: string;
+}
+
 interface PortalContextValue {
   menu: DrawerMenuItem[];
   setMenu: (items: DrawerMenuItem[]) => void;
@@ -54,6 +67,9 @@ interface PortalContextValue {
   unlockApp: () => Promise<boolean>;
   toggleBiometricLock: (enabled: boolean) => Promise<void>;
   performLogout: () => Promise<void>;
+  activeNativeMeet: NativeMeetSession | null;
+  openNativeMeet: (session: NativeMeetSession) => void;
+  closeNativeMeet: () => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -87,6 +103,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   } | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [pendingUrl, setPendingUrl] = useState<{ url: string; ts: number } | null>(null);
+  const [activeNativeMeet, setActiveNativeMeet] = useState<NativeMeetSession | null>(null);
+  const openNativeMeet = useCallback((session: NativeMeetSession) => {
+    setActiveNativeMeet(session);
+  }, []);
+  const closeNativeMeet = useCallback(() => {
+    setActiveNativeMeet(null);
+  }, []);
 
   const [isLoginRequired, setIsLoginRequired] = useState(false);
   const [noRoleState, setNoRoleState] = useState<NoRoleState | null>(null);
@@ -350,6 +373,9 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         unlockApp,
         toggleBiometricLock,
         performLogout,
+        activeNativeMeet,
+        openNativeMeet,
+        closeNativeMeet,
       }}>
       {children}
     </PortalContext.Provider>

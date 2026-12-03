@@ -88,6 +88,9 @@
       "expo-router",
       "expo-secure-store",
       "expo-sharing",
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc",
+      "./plugins/withIdrakMeetPiP",
       "./scripts/withProductionAndroid",
       [
         "expo-notifications",

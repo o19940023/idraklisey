@@ -78,6 +78,7 @@ export function PortalWebViewScreen({
     setLoginError,
     pendingLoginSubmission,
     clearPendingLogin,
+    openNativeMeet,
   } = usePortal();
 
   const router = useRouter();
@@ -362,6 +363,23 @@ export function PortalWebViewScreen({
         const msg = JSON.parse(event.nativeEvent.data);
         if (msg.type === 'MOBILE_UI_READY') {
           hidePageMask();
+          return;
+        }
+        if (msg.type === 'OPEN_NATIVE_MEET' && msg.code && msg.nativeAuth) {
+          hidePageMask();
+          openNativeMeet({
+            code: String(msg.code),
+            title: String(msg.title || 'İdrak Meet'),
+            hostName: String(msg.hostName || ''),
+            isHost: Boolean(msg.isHost),
+            identity: String(msg.identity || ''),
+            userName: String(msg.userName || ''),
+            wsUrl: String(msg.wsUrl || 'wss://portal.idrak.edu.az/livekit'),
+            shareUrl: String(msg.shareUrl || `https://portal.idrak.edu.az/meet/${msg.code}`),
+            requireApproval: Boolean(msg.requireApproval),
+            nativeAuth: String(msg.nativeAuth),
+          });
+          navigateWebTo(`${PORTAL_BASE_URL}/panel/meet`);
           return;
         }
         if (msg.type === 'LOGIN_PAGE') {
@@ -686,7 +704,7 @@ export function PortalWebViewScreen({
             allowsBackForwardNavigationGestures
             allowsInlineMediaPlayback
             startInLoadingState={false}
-            injectedJavaScriptBeforeContentLoaded={beforeLoadJs}
+            injectedJavaScriptBeforeContentLoaded={`window.__IDRAK_NATIVE_MEET_V1__ = true; ${beforeLoadJs}`}
             onScroll={Platform.OS === 'ios' ? handleWebViewNativeScroll : undefined}
             onMessage={handleMessage}
             onNavigationStateChange={handleNavChange}

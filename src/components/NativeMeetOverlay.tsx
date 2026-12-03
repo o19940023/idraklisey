@@ -1,0 +1,1097 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import {
+  AudioSession,
+  LiveKitRoom,
+  registerGlobals,
+  useLocalParticipant,
+  useParticipants,
+  useTracks,
+  VideoTrack,
+  isTrackReference,
+} from '@livekit/react-native';
+import { startIOSPIP } from '@livekit/react-native-webrtc';
+import { Track } from 'livekit-client';
+import { PORTAL_BASE_URL } from '@/constants/portal';
+import { NativeMeetSession, usePortal } from '@/context/PortalContext';
+
+let globalsRegistered = false;
+function ensureLiveKitGlobals() {
+  if (!globalsRegistered) {
+    try {
+      registerGlobals();
+      globalsRegistered = true;
+    } catch {
+      // Ignore if already registered
+    }
+  }
+}
+
+interface PendingJoinRequest {
+  id: number;
+  identity: string;
+  user_name: string;
+  user_role?: string;
+}
+
+async function meetApiCall(
+  code: string,
+  path: string,
+  nativeAuth: string,
+  method: 'GET' | 'POST' = 'POST',
+  body?: Record<string, unknown>
+) {
+  const res = await fetch(`${PORTAL_BASE_URL}/api/mobile/meet/${encodeURIComponent(code)}${path}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-Meet-Auth': nativeAuth,
+    },
+    ...(method === 'POST' ? { body: JSON.stringify(body || {}) } : {}),
+  });
+  return await res.json();
+}
+
+function ActiveRoomStage({
+  session,
+  initialMic,
+  initialCam,
+  onLeave,
+}: {
+  session: NativeMeetSession;
+  initialMic: boolean;
+  initialCam: boolean;
+  onLeave: () => void;
+}) {
+  const { localParticipant } = useLocalParticipant();
+  const participants = useParticipants();
+  const tracks = useTracks(
+    [
+      { source: Track.Source.Camera, withPlaceholder: true },
+      { source: Track.Source.ScreenShare, withPlaceholder: false },
+    ],
+    { onlySubscribed: false }
+  );
+
+  const [micOn, setMicOn] = useState(initialMic);
+  const [camOn, setCamOn] = useState(initialCam);
+  const [isBackCam, setIsBackCam] = useState(false);
+  const [requireApproval, setRequireApproval] = useState(session.requireApproval);
+  const [spotlightKey, setSpotlightKey] = useState<string | null>(null);
+  const [zoomScale, setZoomScale] = useState<number>(1);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [pendingReqs, setPendingReqs] = useState<PendingJoinRequest[]>([]);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const pipVideoRef = useRef<any>(null);
+
+  useEffect(() => {
+    const t = setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Poll pending join requests (Host only)
+  useEffect(() => {
+    if (!session.isHost) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const data = await meetApiCall(session.code, '/pending', session.nativeAuth, 'GET');
+        if (alive && data?.ok) {
+          setPendingReqs(Array.isArray(data.requests) ? data.requests : []);
+          if (typeof data.require_approval === 'boolean') {
+            setRequireApproval(data.require_approval);
+          }
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 2800);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [session.isHost, session.code, session.nativeAuth]);
+
+  const toggleMic = useCallback(async () => {
+    if (!localParticipant) return;
+    const next = !micOn;
+    Haptics.selectionAsync().catch(() => {});
+    try {
+      await localParticipant.setMicrophoneEnabled(next);
+      setMicOn(next);
+    } catch {
+      Alert.alert('Mikrofon', 'Mikrofona icazə verilmədi.');
+    }
+  }, [localParticipant, micOn]);
+
+  const toggleCam = useCallback(async () => {
+    if (!localParticipant) return;
+    const next = !camOn;
+    Haptics.selectionAsync().catch(() => {});
+    try {
+      await localParticipant.setCameraEnabled(next);
+      setCamOn(next);
+    } catch {
+      Alert.alert('Kamera', 'Kameraya icazə verilmədi.');
+    }
+  }, [localParticipant, camOn]);
+
+  const switchCamera = useCallback(async () => {
+    if (!localParticipant) return;
+    Haptics.selectionAsync().catch(() => {});
+    try {
+      const pub = localParticipant.getTrackPublication(Track.Source.Camera);
+      const mediaTrack = pub?.track?.mediaStreamTrack as { _switchCamera?: () => void } | undefined;
+      if (mediaTrack && typeof mediaTrack._switchCamera === 'function') {
+        mediaTrack._switchCamera();
+        setIsBackCam((v) => !v);
+      } else {
+        const nextMode = isBackCam ? 'user' : 'environment';
+        await (pub?.track as any)?.restartTrack?.({ facingMode: nextMode });
+        setIsBackCam(!isBackCam);
+      }
+    } catch {
+      // ignore if single camera
+    }
+  }, [localParticipant, isBackCam]);
+
+  const handleShareLink = useCallback(() => {
+    Share.share({
+      message: `${session.title} — İdrak Meet görüşünə qoşulun:\n${session.shareUrl}`,
+      url: session.shareUrl,
+    }).catch(() => {});
+  }, [session.title, session.shareUrl]);
+
+  const handleTriggerPiP = useCallback(() => {
+    if (Platform.OS === 'ios' && pipVideoRef.current) {
+      try {
+        startIOSPIP(pipVideoRef);
+      } catch {
+        // ignore if unsupported
+      }
+    }
+  }, []);
+
+  const handleToggleApproval = useCallback(async () => {
+    try {
+      const res = await meetApiCall(session.code, '/toggle-approval', session.nativeAuth, 'POST', {
+        require_approval: !requireApproval,
+      });
+      if (res?.ok) {
+        setRequireApproval(!!res.require_approval);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+    } catch {}
+  }, [session.code, session.nativeAuth, requireApproval]);
+
+  const handleDecideRequest = useCallback(
+    async (reqId: number, action: 'approve' | 'reject') => {
+      try {
+        await meetApiCall(session.code, `/requests/${reqId}/decide`, session.nativeAuth, 'POST', {
+          action,
+        });
+        setPendingReqs((prev) => prev.filter((r) => r.id !== reqId));
+      } catch {}
+    },
+    [session.code, session.nativeAuth]
+  );
+
+  const handleHostMute = useCallback(
+    async (identity: string, type: 'AUDIO' | 'VIDEO' | 'ALL_AUDIO') => {
+      try {
+        await meetApiCall(session.code, '/mute', session.nativeAuth, 'POST', { identity, type });
+        Haptics.selectionAsync().catch(() => {});
+      } catch {}
+    },
+    [session.code, session.nativeAuth]
+  );
+
+  const handleHostKick = useCallback(
+    (identity: string, name: string) => {
+      Alert.alert('Otaqdan at', `${name} adlı iştirakçını görüşdən çıxarmaq istəyirsiniz?`, [
+        { text: 'Ləğv et', style: 'cancel' },
+        {
+          text: 'Çıxar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await meetApiCall(session.code, '/kick', session.nativeAuth, 'POST', { identity, name });
+            } catch {}
+          },
+        },
+      ]);
+    },
+    [session.code, session.nativeAuth]
+  );
+
+  const handleHostEnd = useCallback(() => {
+    Alert.alert('Görüşü bitir', 'Görüş hamı üçün bitiriləcək və dəvət linki ləğv ediləcək. Davam edək?', [
+      { text: 'Ləğv et', style: 'cancel' },
+      {
+        text: 'Bitir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await meetApiCall(session.code, '/end', session.nativeAuth, 'POST');
+          } catch {}
+          onLeave();
+        },
+      },
+    ]);
+  }, [session.code, session.nativeAuth, onLeave]);
+
+  const cycleZoom = useCallback(() => {
+    setZoomScale((prev) => (prev >= 2.5 ? 1 : Number((prev + 0.5).toFixed(1))));
+  }, []);
+
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  const ss = String(elapsedSec % 60).padStart(2, '0');
+
+  // Identify primary remote track for automatic iOS PiP + FaceTime layout
+  const remoteTracks = tracks.filter(
+    (t) => t.participant.identity !== localParticipant?.identity
+  );
+  const localCamTrack = tracks.find(
+    (t) =>
+      t.participant.identity === localParticipant?.identity &&
+      t.source === Track.Source.Camera
+  );
+  const primaryRemoteTrack =
+    remoteTracks.find((t) => t.source === Track.Source.ScreenShare) || remoteTracks[0];
+
+  const isTwoPersonPiP = remoteTracks.length === 1 && !spotlightKey;
+
+  const renderTrackTile = (
+    trackRef: (typeof tracks)[number],
+    style: object,
+    enablePip: boolean,
+    isLocalMini = false
+  ) => {
+    const key = `${trackRef.participant.identity}_${trackRef.source}`;
+    const isLocal = trackRef.participant.identity === localParticipant?.identity;
+    const isScreen = trackRef.source === Track.Source.ScreenShare;
+    const hasVideo = isTrackReference(trackRef) && !!trackRef.publication?.track && !trackRef.publication?.isMuted;
+    const name = (trackRef.participant.name || trackRef.participant.identity) + (isLocal ? ' (Siz)' : '');
+    const initial = (trackRef.participant.name || 'İ').trim().charAt(0).toUpperCase();
+    const isSpot = spotlightKey === key;
+
+    return (
+      <TouchableOpacity
+        key={key}
+        activeOpacity={0.95}
+        onPress={() => {
+          if (!isLocalMini) {
+            setSpotlightKey((cur) => (cur === key ? null : key));
+            setZoomScale(1);
+          }
+        }}
+        style={[
+          styles.tile,
+          style,
+          trackRef.participant.isSpeaking && styles.tileSpeaking,
+        ]}>
+        {hasVideo && isTrackReference(trackRef) ? (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              isSpot && zoomScale > 1 ? { transform: [{ scale: zoomScale }] } : null,
+            ]}>
+            <VideoTrack
+              ref={enablePip ? pipVideoRef : undefined}
+              trackRef={trackRef}
+              style={StyleSheet.absoluteFill}
+              objectFit={isScreen ? 'contain' : 'cover'}
+              mirror={isLocal && !isScreen && !isBackCam}
+              zOrder={isLocalMini ? 1 : 0}
+              iosPIP={
+                enablePip && Platform.OS === 'ios'
+                  ? {
+                      enabled: true,
+                      startAutomatically: true,
+                      preferredSize: { width: 9, height: 16 },
+                    }
+                  : undefined
+              }
+            />
+          </View>
+        ) : (
+          <View style={[styles.avatarCircle, isLocalMini && styles.avatarCircleMini]}>
+            <Text style={[styles.avatarText, isLocalMini && { fontSize: 18 }]}>{initial}</Text>
+          </View>
+        )}
+
+        {isSpot && hasVideo && (
+          <TouchableOpacity style={styles.zoomBadge} onPress={cycleZoom}>
+            <Ionicons name="search" size={14} color="#fff" />
+            <Text style={styles.zoomBadgeText}>{zoomScale.toFixed(1)}x</Text>
+          </TouchableOpacity>
+        )}
+
+        <View style={styles.tileNameBar}>
+          <Text style={styles.tileNameText} numberOfLines={1}>
+            {name}
+          </Text>
+          {!trackRef.participant.isMicrophoneEnabled && (
+            <Ionicons name="mic-off" size={12} color="#ed4245" />
+          )}
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.roomContainer} edges={['top', 'bottom']}>
+      {/* Top Header */}
+      <View style={styles.topBar}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={styles.liveDot} />
+            <Text style={styles.topTitle} numberOfLines={1}>
+              {session.title}
+            </Text>
+          </View>
+          <Text style={styles.topSub}>
+            {mm}:{ss} • {participants.length} iştirakçı • {session.code}
+          </Text>
+        </View>
+
+        <View style={styles.topActions}>
+          {Platform.OS === 'ios' && primaryRemoteTrack && (
+            <TouchableOpacity style={styles.topIconBtn} onPress={handleTriggerPiP}>
+              <Ionicons name="albums-outline" size={18} color="#fff" />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.topIconBtn} onPress={handleShareLink}>
+            <Ionicons name="share-outline" size={18} color="#fff" />
+          </TouchableOpacity>
+          {session.isHost && (
+            <>
+              <TouchableOpacity
+                style={[styles.topIconBtn, requireApproval && styles.topIconBtnLock]}
+                onPress={handleToggleApproval}>
+                <Ionicons
+                  name={requireApproval ? 'lock-closed' : 'lock-open'}
+                  size={17}
+                  color={requireApproval ? '#fde68a' : '#fff'}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.topIconBtn, styles.topIconBtnDanger]}
+                onPress={handleHostEnd}>
+                <Ionicons name="power" size={18} color="#fca5a5" />
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      </View>
+
+      {/* Host Floating Join Request Banner */}
+      {session.isHost && pendingReqs.length > 0 && (
+        <View style={styles.joinReqBanner}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.joinReqTitle} numberOfLines={1}>
+              {pendingReqs[0].user_name} qoşulmaq istəyir
+            </Text>
+            <Text style={styles.joinReqSub}>
+              {pendingReqs[0].user_role || 'İştirakçı'}
+              {pendingReqs.length > 1 ? ` (+${pendingReqs.length - 1} nəfər)` : ''}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.acceptBtn}
+            onPress={() => handleDecideRequest(pendingReqs[0].id, 'approve')}>
+            <Ionicons name="checkmark" size={18} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.rejectBtn}
+            onPress={() => handleDecideRequest(pendingReqs[0].id, 'reject')}>
+            <Ionicons name="close" size={18} color="#fca5a5" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Video Stage */}
+      <View style={styles.stage}>
+        {spotlightKey ? (
+          (() => {
+            const spot = tracks.find(
+              (t) => `${t.participant.identity}_${t.source}` === spotlightKey
+            );
+            return spot ? (
+              <View style={{ flex: 1 }}>
+                {renderTrackTile(spot, { flex: 1 }, true)}
+              </View>
+            ) : null;
+          })()
+        ) : isTwoPersonPiP && primaryRemoteTrack ? (
+          <View style={{ flex: 1, position: 'relative' }}>
+            {renderTrackTile(primaryRemoteTrack, { flex: 1 }, true)}
+            {localCamTrack && renderTrackTile(localCamTrack, styles.localPipTile, false, true)}
+          </View>
+        ) : tracks.length <= 1 ? (
+          <View style={{ flex: 1 }}>
+            {tracks[0] && renderTrackTile(tracks[0], { flex: 1 }, true)}
+          </View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.gridWrap}>
+            {tracks.map((tr, idx) =>
+              renderTrackTile(tr, styles.gridTile, idx === 0 && tr === primaryRemoteTrack)
+            )}
+          </ScrollView>
+        )}
+      </View>
+
+      {/* Bottom Discord Control Dock */}
+      <View style={styles.dock}>
+        <TouchableOpacity
+          style={[styles.dockBtn, !micOn && styles.dockBtnOff]}
+          onPress={toggleMic}>
+          <Ionicons name={micOn ? 'mic' : 'mic-off'} size={22} color="#fff" />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.dockBtn, !camOn && styles.dockBtnOff]}
+          onPress={toggleCam}>
+          <Ionicons name={camOn ? 'videocam' : 'videocam-off'} size={22} color="#fff" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.dockBtn} onPress={switchCamera}>
+          <Ionicons name="camera-reverse" size={22} color="#fff" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.dockBtn} onPress={() => setParticipantsOpen(true)}>
+          <Ionicons name="people" size={22} color="#fff" />
+          {pendingReqs.length > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{pendingReqs.length}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.leaveBtn} onPress={onLeave}>
+          <Ionicons name="call" size={20} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
+          <Text style={styles.leaveText}>Ayrıl</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Participants & Host Control Bottom Sheet */}
+      <Modal
+        visible={participantsOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setParticipantsOpen(false)}>
+        <View style={styles.sheetBackdrop}>
+          <View style={styles.sheetCard}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>İştirakçılar ({participants.length})</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {session.isHost && (
+                  <TouchableOpacity
+                    style={styles.muteAllPill}
+                    onPress={() => handleHostMute('', 'ALL_AUDIO')}>
+                    <Ionicons name="mic-off" size={14} color="#fff" />
+                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>Hamını səssizə al</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity onPress={() => setParticipantsOpen(false)}>
+                  <Ionicons name="close" size={24} color="#cbd5e1" />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <ScrollView style={{ maxHeight: 420 }}>
+              {session.isHost && pendingReqs.length > 0 && (
+                <View style={{ marginBottom: 14 }}>
+                  <Text style={styles.sectionLabel}>GÖZLƏYƏN İSTƏKLƏR</Text>
+                  {pendingReqs.map((r) => (
+                    <View key={r.id} style={styles.pRow}>
+                      <Text style={styles.pName} numberOfLines={1}>
+                        {r.user_name} ({r.user_role || 'İştirakçı'})
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TouchableOpacity
+                          style={styles.acceptBtn}
+                          onPress={() => handleDecideRequest(r.id, 'approve')}>
+                          <Ionicons name="checkmark" size={16} color="#fff" />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.rejectBtn}
+                          onPress={() => handleDecideRequest(r.id, 'reject')}>
+                          <Ionicons name="close" size={16} color="#fca5a5" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              <Text style={styles.sectionLabel}>OTAQDAKILAR</Text>
+              {participants.map((p) => {
+                const isMe = p.identity === localParticipant?.identity;
+                const pName = (p.name || p.identity) + (isMe ? ' (Siz)' : '');
+                return (
+                  <View key={p.identity} style={styles.pRow}>
+                    <Text style={styles.pName} numberOfLines={1}>
+                      {pName}
+                    </Text>
+                    {session.isHost && !isMe && (
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        <TouchableOpacity
+                          style={styles.miniActBtn}
+                          onPress={() => handleHostMute(p.identity, 'AUDIO')}>
+                          <Ionicons name="mic-off" size={15} color="#fff" />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.miniActBtn}
+                          onPress={() => handleHostMute(p.identity, 'VIDEO')}>
+                          <Ionicons name="videocam-off" size={15} color="#fff" />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.miniActBtn, { backgroundColor: 'rgba(237,66,69,0.3)' }]}
+                          onPress={() => handleHostKick(p.identity, pName)}>
+                          <Ionicons name="person-remove" size={15} color="#fca5a5" />
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+export function NativeMeetOverlay() {
+  const { activeNativeMeet, closeNativeMeet } = usePortal();
+  const [phase, setPhase] = useState<'prejoin' | 'waiting' | 'connected' | 'blocked'>('prejoin');
+  const [statusMsg, setStatusMsg] = useState('');
+  const [lkToken, setLkToken] = useState('');
+  const [lkUrl, setLkUrl] = useState('');
+  const [preMic, setPreMic] = useState(true);
+  const [preCam, setPreCam] = useState(true);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (!activeNativeMeet) {
+      setPhase('prejoin');
+      setLkToken('');
+      setStatusMsg('');
+      if (pollRef.current) clearInterval(pollRef.current);
+      AudioSession.stopAudioSession().catch(() => {});
+      return;
+    }
+    ensureLiveKitGlobals();
+    AudioSession.startAudioSession().catch(() => {});
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      AudioSession.stopAudioSession().catch(() => {});
+    };
+  }, [activeNativeMeet]);
+
+  const checkJoin = useCallback(async () => {
+    if (!activeNativeMeet) return;
+    try {
+      const res = await meetApiCall(
+        activeNativeMeet.code,
+        '/join',
+        activeNativeMeet.nativeAuth,
+        'POST'
+      );
+      if (res?.status === 'approved' && res?.token) {
+        if (pollRef.current) clearInterval(pollRef.current);
+        setLkToken(res.token);
+        setLkUrl(res.ws_url || activeNativeMeet.wsUrl);
+        setPhase('connected');
+        return;
+      }
+      if (res?.status === 'pending') {
+        setPhase('waiting');
+        setStatusMsg(res.message || 'Otaq sahibinin təsdiqi gözlənilir...');
+        if (!pollRef.current) {
+          pollRef.current = setInterval(checkJoin, 2400);
+        }
+        return;
+      }
+      if (pollRef.current) clearInterval(pollRef.current);
+      setStatusMsg(res?.message || 'Görüşə qoşulmaq mümkün olmadı.');
+      setPhase('blocked');
+    } catch {
+      setStatusMsg('Serverlə əlaqə xətası baş verdi.');
+      setPhase('blocked');
+    }
+  }, [activeNativeMeet]);
+
+  if (!activeNativeMeet) return null;
+
+  return (
+    <View style={styles.fullscreenOverlay}>
+      {phase === 'connected' && lkToken ? (
+        <LiveKitRoom
+          serverUrl={lkUrl}
+          token={lkToken}
+          connect={true}
+          audio={preMic}
+          video={preCam}
+          onDisconnected={() => closeNativeMeet()}>
+          <ActiveRoomStage
+            session={activeNativeMeet}
+            initialMic={preMic}
+            initialCam={preCam}
+            onLeave={closeNativeMeet}
+          />
+        </LiveKitRoom>
+      ) : (
+        <SafeAreaView style={styles.prejoinWrap}>
+          <View style={styles.prejoinCard}>
+            <View style={styles.brandBadge}>
+              <View style={styles.liveDot} />
+              <Text style={styles.brandText}>İdrak Meet • HD</Text>
+            </View>
+            <Text style={styles.prejoinTitle}>{activeNativeMeet.title}</Text>
+            <Text style={styles.prejoinSub}>
+              Otaq sahibi: {activeNativeMeet.hostName} • {activeNativeMeet.code}
+            </Text>
+
+            {phase === 'waiting' ? (
+              <View style={{ alignItems: 'center', marginVertical: 28 }}>
+                <ActivityIndicator size="large" color="#5865f2" />
+                <Text style={styles.statusText}>{statusMsg}</Text>
+              </View>
+            ) : phase === 'blocked' ? (
+              <View style={{ alignItems: 'center', marginVertical: 24 }}>
+                <Ionicons name="close-circle" size={48} color="#ed4245" />
+                <Text style={styles.statusText}>{statusMsg}</Text>
+              </View>
+            ) : (
+              <>
+                <View style={styles.preToggleRow}>
+                  <TouchableOpacity
+                    style={[styles.dockBtn, !preMic && styles.dockBtnOff]}
+                    onPress={() => setPreMic((v) => !v)}>
+                    <Ionicons name={preMic ? 'mic' : 'mic-off'} size={22} color="#fff" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.dockBtn, !preCam && styles.dockBtnOff]}
+                    onPress={() => setPreCam((v) => !v)}>
+                    <Ionicons name={preCam ? 'videocam' : 'videocam-off'} size={22} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity style={styles.joinCta} onPress={checkJoin}>
+                  <Ionicons name="videocam" size={20} color="#fff" />
+                  <Text style={styles.joinCtaText}>
+                    {activeNativeMeet.isHost ? 'Otağa Daxil Ol (Host)' : 'Görüşə Qoşul'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity style={styles.cancelBtn} onPress={closeNativeMeet}>
+              <Text style={styles.cancelBtnText}>Geri qayıt</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fullscreenOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#0b0e14',
+    zIndex: 9999,
+  },
+  roomContainer: {
+    flex: 1,
+    backgroundColor: '#0b0e14',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: '#141824',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
+    gap: 10,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#23a559',
+  },
+  topTitle: {
+    color: '#f8fafc',
+    fontSize: 15,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  topSub: {
+    color: '#94a3b8',
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  topIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#232a3d',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topIconBtnLock: {
+    backgroundColor: 'rgba(245,158,11,0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.45)',
+  },
+  topIconBtnDanger: {
+    backgroundColor: 'rgba(237,66,69,0.22)',
+  },
+  joinReqBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 12,
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#1e2433',
+    borderWidth: 1,
+    borderColor: 'rgba(99,102,241,0.5)',
+  },
+  joinReqTitle: {
+    color: '#fff',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  joinReqSub: {
+    color: '#94a3b8',
+    fontSize: 11.5,
+  },
+  acceptBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#23a559',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rejectBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(237,66,69,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stage: {
+    flex: 1,
+    padding: 10,
+  },
+  gridWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  gridTile: {
+    width: '48.5%',
+    aspectRatio: 3 / 4,
+  },
+  tile: {
+    backgroundColor: '#1a1f2e',
+    borderRadius: 16,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  tileSpeaking: {
+    borderColor: '#23a559',
+  },
+  localPipTile: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    width: 112,
+    height: 158,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.28)',
+    zIndex: 10,
+  },
+  avatarCircle: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#5865f2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarCircleMini: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
+  avatarText: {
+    color: '#fff',
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  tileNameBar: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(11,14,20,0.72)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+    maxWidth: '85%',
+  },
+  tileNameText: {
+    color: '#f8fafc',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  zoomBadge: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(15,23,42,0.82)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 9,
+  },
+  zoomBadgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  dock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: '#141824',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.08)',
+  },
+  dockBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#232a3d',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dockBtnOff: {
+    backgroundColor: '#ed4245',
+  },
+  leaveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 48,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    backgroundColor: '#ed4245',
+  },
+  leaveText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  badge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#ed4245',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  sheetCard: {
+    backgroundColor: '#141824',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    padding: 18,
+    paddingBottom: 32,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: {
+    color: '#fff',
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  muteAllPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#232a3d',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  sectionLabel: {
+    color: '#94a3b8',
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  pRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#1a1f2e',
+    padding: 11,
+    borderRadius: 11,
+    marginBottom: 7,
+    gap: 8,
+  },
+  pName: {
+    color: '#f8fafc',
+    fontSize: 13.5,
+    fontWeight: '600',
+    flex: 1,
+  },
+  miniActBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: '#232a3d',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  prejoinWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  prejoinCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#141824',
+    borderRadius: 22,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  brandBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(88,101,242,0.2)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    marginBottom: 14,
+  },
+  brandText: {
+    color: '#c7d2fe',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  prejoinTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  prejoinSub: {
+    color: '#94a3b8',
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  preToggleRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginVertical: 24,
+  },
+  joinCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#5865f2',
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  joinCtaText: {
+    color: '#fff',
+    fontSize: 15.5,
+    fontWeight: '700',
+  },
+  statusText: {
+    color: '#cbd5e1',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 14,
+  },
+  cancelBtn: {
+    marginTop: 14,
+    paddingVertical: 8,
+  },
+  cancelBtnText: {
+    color: '#94a3b8',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+});
