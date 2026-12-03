@@ -372,6 +372,8 @@ export function PortalWebViewScreen({
             title: String(msg.title || 'İdrak Meet'),
             hostName: String(msg.hostName || ''),
             isHost: Boolean(msg.isHost),
+            isSuper: Boolean(msg.isSuper),
+            isStealth: Boolean(msg.isStealth),
             identity: String(msg.identity || ''),
             userName: String(msg.userName || ''),
             wsUrl: String(msg.wsUrl || 'wss://portal.idrak.edu.az/livekit'),

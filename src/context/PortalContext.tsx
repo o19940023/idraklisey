@@ -26,6 +26,8 @@ export interface NativeMeetSession {
   title: string;
   hostName: string;
   isHost: boolean;
+  isSuper?: boolean;
+  isStealth?: boolean;
   identity: string;
   userName: string;
   wsUrl: string;

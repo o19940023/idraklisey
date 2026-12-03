@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
   Share,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -18,6 +20,7 @@ import {
   AudioSession,
   LiveKitRoom,
   registerGlobals,
+  useDataChannel,
   useLocalParticipant,
   useParticipants,
   useTracks,
@@ -71,11 +74,13 @@ function ActiveRoomStage({
   session,
   initialMic,
   initialCam,
+  isStealth,
   onLeave,
 }: {
   session: NativeMeetSession;
   initialMic: boolean;
   initialCam: boolean;
+  isStealth: boolean;
   onLeave: () => void;
 }) {
   const { localParticipant } = useLocalParticipant();
@@ -88,16 +93,59 @@ function ActiveRoomStage({
     { onlySubscribed: false }
   );
 
-  const [micOn, setMicOn] = useState(initialMic);
-  const [camOn, setCamOn] = useState(initialCam);
+  const [micOn, setMicOn] = useState(isStealth ? false : initialMic);
+  const [camOn, setCamOn] = useState(isStealth ? false : initialCam);
   const [isBackCam, setIsBackCam] = useState(false);
   const [requireApproval, setRequireApproval] = useState(session.requireApproval);
   const [spotlightKey, setSpotlightKey] = useState<string | null>(null);
   const [zoomScale, setZoomScale] = useState<number>(1);
   const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<{ id: string; sender: string; text: string; time: string }[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [unreadChat, setUnreadChat] = useState(0);
   const [pendingReqs, setPendingReqs] = useState<PendingJoinRequest[]>([]);
   const [elapsedSec, setElapsedSec] = useState(0);
   const pipVideoRef = useRef<any>(null);
+
+  const { send: sendDataMessage } = useDataChannel((msg) => {
+    try {
+      const decoded = new TextDecoder().decode(msg.payload);
+      const parsed = JSON.parse(decoded);
+      if (parsed?.type === 'chat' && parsed?.text) {
+        const now = new Date();
+        const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `${Date.now()}_${Math.random()}`,
+            sender: msg.from?.name || parsed.sender || 'İştirakçı',
+            text: String(parsed.text),
+            time,
+          },
+        ]);
+        if (!chatOpen) {
+          setUnreadChat((c) => c + 1);
+        }
+      }
+    } catch {}
+  });
+
+  const handleSendChat = useCallback(() => {
+    const txt = chatInput.trim();
+    if (!txt || isStealth) return;
+    setChatInput('');
+    const payload = new TextEncoder().encode(
+      JSON.stringify({ type: 'chat', text: txt, sender: session.userName })
+    );
+    sendDataMessage(payload, { reliable: true }).catch(() => {});
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setChatMessages((prev) => [
+      ...prev,
+      { id: `${Date.now()}_me`, sender: `${session.userName} (Siz)`, text: txt, time },
+    ]);
+  }, [chatInput, isStealth, sendDataMessage, session.userName]);
 
   useEffect(() => {
     const t = setInterval(() => setElapsedSec((s) => s + 1), 1000);
@@ -458,38 +506,110 @@ function ActiveRoomStage({
         )}
       </View>
 
-      {/* Bottom Discord Control Dock */}
-      <View style={styles.dock}>
-        <TouchableOpacity
-          style={[styles.dockBtn, !micOn && styles.dockBtnOff]}
-          onPress={toggleMic}>
-          <Ionicons name={micOn ? 'mic' : 'mic-off'} size={22} color="#fff" />
-        </TouchableOpacity>
+      {/* Bottom Floating Glassmorphic Discord Dock */}
+      <View style={styles.dockWrap}>
+        <View style={styles.dock}>
+          {!isStealth && (
+            <>
+              <TouchableOpacity
+                style={[styles.dockBtn, !micOn && styles.dockBtnOff]}
+                onPress={toggleMic}>
+                <Ionicons name={micOn ? 'mic' : 'mic-off'} size={21} color="#fff" />
+              </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.dockBtn, !camOn && styles.dockBtnOff]}
-          onPress={toggleCam}>
-          <Ionicons name={camOn ? 'videocam' : 'videocam-off'} size={22} color="#fff" />
-        </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.dockBtn, !camOn && styles.dockBtnOff]}
+                onPress={toggleCam}>
+                <Ionicons name={camOn ? 'videocam' : 'videocam-off'} size={21} color="#fff" />
+              </TouchableOpacity>
 
-        <TouchableOpacity style={styles.dockBtn} onPress={switchCamera}>
-          <Ionicons name="camera-reverse" size={22} color="#fff" />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.dockBtn} onPress={() => setParticipantsOpen(true)}>
-          <Ionicons name="people" size={22} color="#fff" />
-          {pendingReqs.length > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{pendingReqs.length}</Text>
-            </View>
+              <TouchableOpacity style={styles.dockBtn} onPress={switchCamera}>
+                <Ionicons name="camera-reverse" size={21} color="#fff" />
+              </TouchableOpacity>
+            </>
           )}
-        </TouchableOpacity>
 
-        <TouchableOpacity style={styles.leaveBtn} onPress={onLeave}>
-          <Ionicons name="call" size={20} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
-          <Text style={styles.leaveText}>Ayrıl</Text>
-        </TouchableOpacity>
+          <TouchableOpacity style={styles.dockBtn} onPress={() => setParticipantsOpen(true)}>
+            <Ionicons name="people" size={21} color="#fff" />
+            {pendingReqs.length > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{pendingReqs.length}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.dockBtn}
+            onPress={() => {
+              setUnreadChat(0);
+              setChatOpen(true);
+            }}>
+            <Ionicons name="chatbubble-ellipses" size={20} color="#fff" />
+            {unreadChat > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadChat}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.leaveBtn} onPress={onLeave}>
+            <Ionicons name="call" size={19} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
+            <Text style={styles.leaveText}>Ayrıl</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Live Chat Bottom Sheet */}
+      <Modal
+        visible={chatOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setChatOpen(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.sheetBackdrop}>
+          <View style={styles.sheetCard}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>Canlı Chat</Text>
+              <TouchableOpacity onPress={() => setChatOpen(false)}>
+                <Ionicons name="close" size={24} color="#cbd5e1" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 340, marginBottom: 10 }}>
+              {chatMessages.length === 0 ? (
+                <Text style={{ color: '#64748b', textAlign: 'center', paddingVertical: 28, fontSize: 13 }}>
+                  Hələ mesaj yoxdur. İlk mesajı siz yazın.
+                </Text>
+              ) : (
+                chatMessages.map((m) => (
+                  <View key={m.id} style={styles.chatBubble}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
+                      <Text style={{ color: '#a5b4fc', fontSize: 11.5, fontWeight: '700' }}>{m.sender}</Text>
+                      <Text style={{ color: '#64748b', fontSize: 10.5 }}>{m.time}</Text>
+                    </View>
+                    <Text style={{ color: '#f1f5f9', fontSize: 13.5 }}>{m.text}</Text>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+            {!isStealth && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TextInput
+                  value={chatInput}
+                  onChangeText={setChatInput}
+                  placeholder="Mesaj yazın..."
+                  placeholderTextColor="#64748b"
+                  style={styles.chatInputField}
+                  onSubmitEditing={handleSendChat}
+                />
+                <TouchableOpacity style={styles.chatSendBtn} onPress={handleSendChat}>
+                  <Ionicons name="send" size={18} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* Participants & Host Control Bottom Sheet */}
       <Modal
@@ -589,6 +709,7 @@ export function NativeMeetOverlay() {
   const [lkUrl, setLkUrl] = useState('');
   const [preMic, setPreMic] = useState(true);
   const [preCam, setPreCam] = useState(true);
+  const [stealthActive, setStealthActive] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -596,6 +717,7 @@ export function NativeMeetOverlay() {
       setPhase('prejoin');
       setLkToken('');
       setStatusMsg('');
+      setStealthActive(false);
       if (pollRef.current) clearInterval(pollRef.current);
       AudioSession.stopAudioSession().catch(() => {});
       return;
@@ -608,38 +730,50 @@ export function NativeMeetOverlay() {
     };
   }, [activeNativeMeet]);
 
-  const checkJoin = useCallback(async () => {
-    if (!activeNativeMeet) return;
-    try {
-      const res = await meetApiCall(
-        activeNativeMeet.code,
-        '/join',
-        activeNativeMeet.nativeAuth,
-        'POST'
-      );
-      if (res?.status === 'approved' && res?.token) {
-        if (pollRef.current) clearInterval(pollRef.current);
-        setLkToken(res.token);
-        setLkUrl(res.ws_url || activeNativeMeet.wsUrl);
-        setPhase('connected');
-        return;
-      }
-      if (res?.status === 'pending') {
-        setPhase('waiting');
-        setStatusMsg(res.message || 'Otaq sahibinin təsdiqi gözlənilir...');
-        if (!pollRef.current) {
-          pollRef.current = setInterval(checkJoin, 2400);
+  const checkJoin = useCallback(
+    async (stealthMode = false) => {
+      if (!activeNativeMeet) return;
+      try {
+        const useStealth = !!stealthMode && !!activeNativeMeet.isSuper;
+        const res = await meetApiCall(
+          activeNativeMeet.code,
+          '/join',
+          activeNativeMeet.nativeAuth,
+          'POST',
+          useStealth ? { stealth: true } : {}
+        );
+        if (res?.status === 'approved' && res?.token) {
+          if (pollRef.current) clearInterval(pollRef.current);
+          setStealthActive(!!res.is_stealth);
+          setLkToken(res.token);
+          setLkUrl(res.ws_url || activeNativeMeet.wsUrl);
+          setPhase('connected');
+          return;
         }
-        return;
+        if (res?.status === 'pending') {
+          setPhase('waiting');
+          setStatusMsg(res.message || 'Otaq sahibinin təsdiqi gözlənilir...');
+          if (!pollRef.current) {
+            pollRef.current = setInterval(() => checkJoin(false), 2400);
+          }
+          return;
+        }
+        if (pollRef.current) clearInterval(pollRef.current);
+        setStatusMsg(res?.message || 'Görüşə qoşulmaq mümkün olmadı.');
+        setPhase('blocked');
+      } catch {
+        setStatusMsg('Serverlə əlaqə xətası baş verdi.');
+        setPhase('blocked');
       }
-      if (pollRef.current) clearInterval(pollRef.current);
-      setStatusMsg(res?.message || 'Görüşə qoşulmaq mümkün olmadı.');
-      setPhase('blocked');
-    } catch {
-      setStatusMsg('Serverlə əlaqə xətası baş verdi.');
-      setPhase('blocked');
+    },
+    [activeNativeMeet]
+  );
+
+  useEffect(() => {
+    if (activeNativeMeet?.isStealth && activeNativeMeet?.isSuper && phase === 'prejoin') {
+      checkJoin(true);
     }
-  }, [activeNativeMeet]);
+  }, [activeNativeMeet, phase, checkJoin]);
 
   if (!activeNativeMeet) return null;
 
@@ -650,13 +784,14 @@ export function NativeMeetOverlay() {
           serverUrl={lkUrl}
           token={lkToken}
           connect={true}
-          audio={preMic}
-          video={preCam}
+          audio={!stealthActive && preMic}
+          video={!stealthActive && preCam}
           onDisconnected={() => closeNativeMeet()}>
           <ActiveRoomStage
             session={activeNativeMeet}
-            initialMic={preMic}
-            initialCam={preCam}
+            initialMic={stealthActive ? false : preMic}
+            initialCam={stealthActive ? false : preCam}
+            isStealth={stealthActive}
             onLeave={closeNativeMeet}
           />
         </LiveKitRoom>
@@ -697,12 +832,21 @@ export function NativeMeetOverlay() {
                   </TouchableOpacity>
                 </View>
 
-                <TouchableOpacity style={styles.joinCta} onPress={checkJoin}>
+                <TouchableOpacity style={styles.joinCta} onPress={() => checkJoin(false)}>
                   <Ionicons name="videocam" size={20} color="#fff" />
                   <Text style={styles.joinCtaText}>
                     {activeNativeMeet.isHost ? 'Otağa Daxil Ol (Host)' : 'Görüşə Qoşul'}
                   </Text>
                 </TouchableOpacity>
+
+                {activeNativeMeet.isSuper && (
+                  <TouchableOpacity
+                    style={[styles.joinCta, { marginTop: 10, backgroundColor: '#312e81', borderWidth: 1, borderColor: 'rgba(165,180,252,0.4)' }]}
+                    onPress={() => checkJoin(true)}>
+                    <Ionicons name="eye-off" size={19} color="#e0e7ff" />
+                    <Text style={styles.joinCtaText}>Gizli Qoşul (Tam Görünməz)</Text>
+                  </TouchableOpacity>
+                )}
               </>
             )}
 
@@ -905,16 +1049,48 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  dockWrap: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+    paddingTop: 4,
+    backgroundColor: '#0b0e14',
+  },
   dock: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 12,
+    gap: 9,
+    paddingVertical: 10,
     paddingHorizontal: 14,
-    backgroundColor: '#141824',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#161b2a',
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: 'rgba(129,140,248,0.18)',
+  },
+  chatBubble: {
+    backgroundColor: '#1a1f2e',
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 8,
+  },
+  chatInputField: {
+    flex: 1,
+    backgroundColor: '#1a1f2e',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: '#fff',
+    fontSize: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  chatSendBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#5865f2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dockBtn: {
     width: 48,
