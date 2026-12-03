@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Idrak Liseyi",
+    "name": "Idrak Lyceum",
     "slug": "ramiz",
     "version": "2.0.5",
     "orientation": "portrait",
@@ -51,7 +51,7 @@
         ]
       },
       "infoPlist": {
-        "CFBundleDisplayName": "İdrak Liseyi",
+        "CFBundleDisplayName": "Idrak Lyceum",
         "ITSAppUsesNonExemptEncryption": false,
         "NSFaceIDUsageDescription": "İdrak Liseyi hesabınıza sürətli və təhlükəsiz giriş üçün Face ID istifadə olunur.",
         "NSCameraUsageDescription": "Tapşırıq və sənəd şəkillərini yükləmək üçün kamera icazəsi lazımdır.",
