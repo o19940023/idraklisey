@@ -5,6 +5,7 @@ import {
   Animated,
   BackHandler,
   Easing,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -229,6 +230,9 @@ export function PortalWebViewScreen({
     })();
   }, [listenToDrawerNav, isLoginRequired, noRoleState, user.name, user.role]);
 
+  const pendingNotifUrlRef = useRef<string | null>(null);
+  const webLoadedOnceRef = useRef<boolean>(false);
+
   // Bildirişə klikləyəndə (tətbiq bağlı və ya açıq olsa da) uyğun səhifəni aç
   useEffect(() => {
     if (!listenToDrawerNav) return;
@@ -236,13 +240,29 @@ export function PortalWebViewScreen({
     const openNotificationTarget = (response: Notifications.NotificationResponse | null) => {
       if (!response) return;
       const data = response.notification?.request?.content?.data as Record<string, unknown> | undefined;
-      const rawUrl = typeof data?.url === 'string' ? data.url : '';
+      const rawUrl = String(data?.url || data?.link || data?.external_url || '').trim();
       const targetUrl = rawUrl
         ? rawUrl.startsWith('http')
           ? rawUrl
           : `${PORTAL_BASE_URL}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`
         : PORTAL_URLS.notifications;
-      navigateWebTo(targetUrl);
+
+      // Portaldan kənar xarici linkdirsə (məs: idrak.edu.az) birbaşa Safari/Brauzerdə aç
+      if (targetUrl.startsWith('http') && !targetUrl.startsWith(PORTAL_BASE_URL)) {
+        Linking.openURL(targetUrl).catch(() => {});
+        return;
+      }
+
+      // Digər tab-da olsa belə Ana Səhifə WebView-ə keç və görüş/səhifəni aç
+      try {
+        router.navigate('/');
+      } catch {}
+
+      if (webLoadedOnceRef.current && !isLoginRequired) {
+        navigateWebTo(targetUrl);
+      } else {
+        pendingNotifUrlRef.current = targetUrl;
+      }
     };
 
     Notifications.getLastNotificationResponseAsync()
@@ -689,8 +709,19 @@ export function PortalWebViewScreen({
             }}
             onLoadEnd={(syntheticEvent) => {
               setIsLoading(false);
+              webLoadedOnceRef.current = true;
               const loadedUrl = syntheticEvent?.nativeEvent?.url || liveUrlRef.current || initialUrl;
               liveUrlRef.current = loadedUrl;
+              if (
+                pendingNotifUrlRef.current &&
+                !loadedUrl.includes('/auth/login') &&
+                loadedUrl !== pendingNotifUrlRef.current
+              ) {
+                const target = pendingNotifUrlRef.current;
+                pendingNotifUrlRef.current = null;
+                navigateWebTo(target);
+                return;
+              }
               webViewRef.current?.injectJavaScript(buildInjectedAfterLoadScript(loadedUrl));
               // Independent home hub injection (runs even if the main after-load script throws)
               // Inject ONCE per navigation: repeated injections re-run module init and

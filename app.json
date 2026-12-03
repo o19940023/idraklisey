@@ -2,7 +2,7 @@
   "expo": {
     "name": "Idrak Liseyi",
     "slug": "ramiz",
-    "version": "2.0.4",
+    "version": "2.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "idrakliseyi",
@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "az.idrak.liseyi.public",
       "appleTeamId": "W24294ZD96",
-      "buildNumber": "55",
+      "buildNumber": "56",
       "supportsTablet": true,
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -65,7 +65,7 @@
     },
     "android": {
       "package": "az.idrak.liseyi",
-      "versionCode": 55,
+      "versionCode": 56,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
@@ -75,6 +75,8 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT",
         "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.INTERNET",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
