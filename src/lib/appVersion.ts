@@ -62,7 +62,13 @@ async function fetchWithTimeout(url: string, timeoutMs = 4000): Promise<Response
  *  2) Live App Store Lookup API (iOS) / Play Store metadata fallback (Android)
  */
 export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
-  const currentVersion = Constants.expoConfig?.version || '2.0.0';
+  let bundledVersion = '2.0.6';
+  try {
+    bundledVersion = String(require('../../app.json')?.expo?.version || '2.0.6');
+  } catch {
+    bundledVersion = '2.0.6';
+  }
+  const currentVersion = Constants.expoConfig?.version || bundledVersion;
   const defaultStoreUrl =
     Platform.OS === 'ios' ? STORE_URLS.iosSearch : STORE_URLS.androidWeb;
 

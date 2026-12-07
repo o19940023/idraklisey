@@ -6,6 +6,8 @@ import {
   BackHandler,
   Easing,
   Linking,
+  Modal,
+  NativeModules,
   Platform,
   StyleSheet,
   Text,
@@ -21,12 +23,19 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import * as Notifications from 'expo-notifications';
+let ScreenOrientation: typeof import('expo-screen-orientation') | null = null;
+try {
+  ScreenOrientation = require('expo-screen-orientation');
+} catch {
+  ScreenOrientation = null;
+}
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { NativeDashboardHero } from '@/components/NativeDashboardHero';
+import { OverdueDebtModal, OverdueDebtPayload } from '@/components/OverdueDebtModal';
 import { BRAND_COLORS, PORTAL_BASE_URL, PORTAL_URLS } from '@/constants/portal';
 import { usePortal } from '@/context/PortalContext';
 import {
@@ -90,6 +99,8 @@ export function PortalWebViewScreen({
   const [isPageMaskVisible, setIsPageMaskVisible] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [overdueDebtData, setOverdueDebtData] = useState<OverdueDebtPayload | null>(null);
+  const [overdueDebtVisible, setOverdueDebtVisible] = useState(false);
   const maskSafetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hidePageMask = useCallback(() => {
@@ -101,7 +112,17 @@ export function PortalWebViewScreen({
   }, []);
 
   const insets = useSafeAreaInsets();
+  const [fullscreenMeetUrl, setFullscreenMeetUrl] = useState<string | null>(null);
   const [heroMeasuredHeight, setHeroMeasuredHeight] = useState<number>(264);
+
+  // Allow landscape rotation ONLY while inside İdrak Meet room; lock back to portrait when leaving
+  useEffect(() => {
+    if (fullscreenMeetUrl) {
+      ScreenOrientation?.unlockAsync().catch(() => {});
+    } else {
+      ScreenOrientation?.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    }
+  }, [fullscreenMeetUrl]);
   const heroCollapsedRef = useRef(false);
   const lastScrollYRef = useRef(0);
   const lastNativeScrollTsRef = useRef(0);
@@ -279,6 +300,8 @@ export function PortalWebViewScreen({
     return () => sub.remove();
   }, [listenToDrawerNav, navigateWebTo]);
 
+  const lastBackAttemptRef = useRef<{ path: string; ts: number }>({ path: '', ts: 0 });
+
   const handleSmartBack = useCallback(() => {
     const normalizePath = (u: string) =>
       (u || '')
@@ -301,9 +324,18 @@ export function PortalWebViewScreen({
       return true;
     }
 
-    // Top-level module pages on Home tab -> 1 single tap returns directly to Dashboard (skipping filter/redirect loops!)
+    // If inside a Meet room -> 1 tap goes cleanly to /panel/meet lobby (never loops!)
+    if (/^\/(?:panel|gopanel)\/meet\/[^/]+$/i.test(path)) {
+      webViewRef.current?.injectJavaScript(
+        `window.location.replace(${JSON.stringify(`${PORTAL_BASE_URL}/panel/meet`)}); true;`
+      );
+      liveUrlRef.current = `${PORTAL_BASE_URL}/panel/meet`;
+      return true;
+    }
+
+    // Top-level module pages on Home tab -> 1 single tap returns directly to Dashboard (skipping filter/redirect/history loops!)
     const isTopModule =
-      /^\/(?:panel|gopanel)\/(?:employees|notifications|tickets|profile|clubs-catalog|parent\/(?:weekly-menu|contracts)|academic\/(?:notes|teachers\/classes|classes|parallel-lessons|operations\/attendance|operations\/assignments|journal|scheduling|schedules|students|students\/admissions|parents|library\/(?:books|loans|book-reservations|categories)|finance\/student-invoices|finance\/student-payments|transitions\/exceptions|graduations|subjects|teachers\/statistics\/[^/]+))$/.test(
+      /^\/(?:panel|gopanel)\/(?:meet|employees|employee\/[^/]+|notifications|tickets|profile|clubs-catalog|settings(?:\/[^/]+)?|admins(?:\/[^/]+)?|statistics(?:\/[^/]+)?|hr(?:\/[^/]+)?|finance(?:\/[^/]+)?|parent\/(?:weekly-menu|contracts)|academic\/(?:clubs(?:\/journal)?|notes|teachers\/classes|classes|parallel-lessons|operations\/(?:attendance|assignments|grading(?:\/final)?)|journal|scheduling|schedules|students(?:\/admissions)?|parents|library\/(?:books|loans|book-reservations|categories)|finance\/(?:student-invoices|student-payments)|transitions\/exceptions|graduations|subjects|teachers\/statistics\/[^/]+))$/.test(
         path
       );
 
@@ -311,6 +343,19 @@ export function PortalWebViewScreen({
       navigateWebTo(PORTAL_URLS.dashboard);
       return true;
     }
+
+    // Anti-loop protection: if pressing Back twice within 3.5s lands on the same path, break out directly to Dashboard!
+    const now = Date.now();
+    if (
+      listenToDrawerNav &&
+      lastBackAttemptRef.current.path === path &&
+      now - lastBackAttemptRef.current.ts < 3500
+    ) {
+      lastBackAttemptRef.current = { path: '', ts: 0 };
+      navigateWebTo(PORTAL_URLS.dashboard);
+      return true;
+    }
+    lastBackAttemptRef.current = { path, ts: now };
 
     if (canGoBack && webViewRef.current) {
       webViewRef.current.goBack();
@@ -367,6 +412,18 @@ export function PortalWebViewScreen({
         }
         if (msg.type === 'OPEN_NATIVE_MEET' && msg.code && msg.nativeAuth) {
           hidePageMask();
+          const meetLobby = `${PORTAL_BASE_URL}/panel/meet`;
+          // Use location.replace so the Meet room URL is NOT left in WebView back history (prevents back-button loop!)
+          liveUrlRef.current = meetLobby;
+          webViewRef.current?.injectJavaScript(
+            `window.location.replace(${JSON.stringify(meetLobby)}); true;`
+          );
+          if (!NativeModules?.WebRTCModule) {
+            // Running in Expo Go without native WebRTC — open true fullscreen Modal (hides top header + bottom tabs)
+            const roomCode = encodeURIComponent(String(msg.code));
+            setFullscreenMeetUrl(`${PORTAL_BASE_URL}/panel/meet/${roomCode}?fullscreen_modal=1`);
+            return;
+          }
           openNativeMeet({
             code: String(msg.code),
             title: String(msg.title || 'İdrak Meet'),
@@ -380,8 +437,8 @@ export function PortalWebViewScreen({
             shareUrl: String(msg.shareUrl || `https://portal.idrak.edu.az/meet/${msg.code}`),
             requireApproval: Boolean(msg.requireApproval),
             nativeAuth: String(msg.nativeAuth),
+            termsAccepted: Boolean(msg.termsAccepted),
           });
-          navigateWebTo(`${PORTAL_BASE_URL}/panel/meet`);
           return;
         }
         if (msg.type === 'LOGIN_PAGE') {
@@ -454,12 +511,24 @@ export function PortalWebViewScreen({
             setRoleOptions(msg.roles);
           }
           if (msg.user && (msg.user.name || msg.user.role)) {
+            const realUnread = Math.max(0, Number(msg.user.unreadCount || 0));
             setUser({
               name: String(msg.user.name || ''),
               role: String(msg.user.role || ''),
-              unreadCount: Number(msg.user.unreadCount || 0),
+              unreadCount: realUnread,
             });
+            Notifications.setBadgeCountAsync(realUnread).catch(() => {});
           }
+          return;
+        }
+        if (msg.type === 'BADGE_COUNT') {
+          const nextCount = Math.max(0, Number(msg.count || 0));
+          setUser({
+            name: user.name,
+            role: user.role,
+            unreadCount: nextCount,
+          });
+          Notifications.setBadgeCountAsync(nextCount).catch(() => {});
           return;
         }
         if (msg.type === 'SCROLL_Y' && listenToDrawerNav) {
@@ -482,6 +551,11 @@ export function PortalWebViewScreen({
           const progress = Math.min(1, Math.max(0, y / maxCollapse));
           collapseAnim.setValue(progress);
           heroCollapsedRef.current = progress >= 0.95;
+          return;
+        }
+        if (msg.type === 'SHOW_OVERDUE_DEBT_MODAL' && msg.payload) {
+          setOverdueDebtData(msg.payload as OverdueDebtPayload);
+          setOverdueDebtVisible(true);
           return;
         }
         if (msg.type === 'PARENT_CHILD_CHANGED' && msg.childId) {
@@ -797,6 +871,83 @@ export function PortalWebViewScreen({
           </View>
         )}
       </View>
+
+      {/* True Fullscreen Meet Modal (hides native top header & Liquid Glass bottom tab bar) */}
+      <Modal
+        visible={!!fullscreenMeetUrl}
+        animationType="fade"
+        presentationStyle="fullScreen"
+        supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
+        statusBarTranslucent
+        onRequestClose={() => setFullscreenMeetUrl(null)}>
+        <View style={{ flex: 1, backgroundColor: '#070a12' }}>
+          {fullscreenMeetUrl && (
+            <WebView
+              source={{ uri: fullscreenMeetUrl }}
+              style={{ flex: 1, backgroundColor: '#070a12' }}
+              sharedCookiesEnabled
+              thirdPartyCookiesEnabled
+              javaScriptEnabled
+              domStorageEnabled
+              allowsInlineMediaPlayback
+              mediaPlaybackRequiresUserAction={false}
+              allowsFullscreenVideo
+              injectedJavaScriptBeforeContentLoaded={`
+                window.IDRAK_FULLSCREEN_MEET = true;
+                true;
+              `}
+              onMessage={(ev) => {
+                try {
+                  const data = JSON.parse(ev.nativeEvent.data);
+                  if (data?.type === 'CLOSE_MEET_MODAL') {
+                    setFullscreenMeetUrl(null);
+                  }
+                } catch {}
+              }}
+              onNavigationStateChange={(nav) => {
+                const u = String(nav?.url || '');
+                // If user left the room back to lobby (/panel/meet without room code), close modal
+                if (/\/panel\/meet\/?(\?.*)?$/i.test(u) || /\/panel\/dashboard/i.test(u)) {
+                  setFullscreenMeetUrl(null);
+                }
+              }}
+            />
+          )}
+        </View>
+      </Modal>
+
+      <OverdueDebtModal
+        visible={overdueDebtVisible}
+        data={overdueDebtData}
+        onAcknowledge={(redirectUrl) => {
+          setOverdueDebtVisible(false);
+          const targetUrl = redirectUrl ? JSON.stringify(redirectUrl) : 'null';
+          webViewRef.current?.injectJavaScript(`
+            (function(){
+              try {
+                var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
+                fetch(window.location.origin + '/panel/parent/overdue-debt-acknowledge', {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrf || ''
+                  },
+                  body: JSON.stringify({ source: 'mobile' })
+                }).catch(function(){}).finally(function(){
+                  try { sessionStorage.setItem('idrak_overdue_ack_shown_v1', '1'); } catch(e){}
+                  var redir = ${targetUrl};
+                  if (redir) window.location.href = redir;
+                });
+              } catch(e){}
+            })();
+            true;
+          `);
+        }}
+      />
     </View>
   );
 }

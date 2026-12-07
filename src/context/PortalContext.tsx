@@ -34,6 +34,7 @@ export interface NativeMeetSession {
   shareUrl: string;
   requireApproval: boolean;
   nativeAuth: string;
+  termsAccepted?: boolean;
 }
 
 interface PortalContextValue {

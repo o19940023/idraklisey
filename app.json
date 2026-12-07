@@ -2,15 +2,15 @@
   "expo": {
     "name": "Idrak Lyceum",
     "slug": "ramiz",
-    "version": "2.0.5",
-    "orientation": "portrait",
+    "version": "2.0.6",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "idrakliseyi",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "az.idrak.liseyi.public",
       "appleTeamId": "W24294ZD96",
-      "buildNumber": "56",
+      "buildNumber": "57",
       "supportsTablet": true,
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -65,11 +65,11 @@
     },
     "android": {
       "package": "az.idrak.liseyi",
-      "versionCode": 56,
+      "versionCode": 57,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#0F172A",
-        "foregroundImage": "./assets/images/icon.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "permissions": [
         "android.permission.USE_BIOMETRIC",

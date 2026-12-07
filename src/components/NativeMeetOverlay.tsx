@@ -16,6 +16,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+let ScreenOrientation: typeof import('expo-screen-orientation') | null = null;
+try {
+  ScreenOrientation = require('expo-screen-orientation');
+} catch {
+  ScreenOrientation = null;
+}
 import {
   AudioSession,
   LiveKitRoom,
@@ -31,6 +37,7 @@ import { startIOSPIP } from '@livekit/react-native-webrtc';
 import { Track } from 'livekit-client';
 import { PORTAL_BASE_URL } from '@/constants/portal';
 import { NativeMeetSession, usePortal } from '@/context/PortalContext';
+import { isChatMessageBlocked } from '@/lib/chatFilter';
 
 let globalsRegistered = false;
 function ensureLiveKitGlobals() {
@@ -115,12 +122,14 @@ function ActiveRoomStage({
       if (parsed?.type === 'chat' && parsed?.text) {
         const now = new Date();
         const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const rawText = String(parsed.text);
+        const safeText = isChatMessageBlocked(rawText) ? '[Qadağan olunmuş məzmun bloklandı]' : rawText;
         setChatMessages((prev) => [
           ...prev,
           {
             id: `${Date.now()}_${Math.random()}`,
             sender: msg.from?.name || parsed.sender || 'İştirakçı',
-            text: String(parsed.text),
+            text: safeText,
             time,
           },
         ]);
@@ -134,6 +143,11 @@ function ActiveRoomStage({
   const handleSendChat = useCallback(() => {
     const txt = chatInput.trim();
     if (!txt || isStealth) return;
+    if (isChatMessageBlocked(txt)) {
+      Alert.alert('Moderasiya', 'Mesajınızda qadağan olunmuş və ya qeyri-etik ifadə aşkarlandı. Göndərilmədi.');
+      meetApiCall(session.code, '/report-violation', session.nativeAuth, 'POST', { message: txt }).catch(() => {});
+      return;
+    }
     setChatInput('');
     const payload = new TextEncoder().encode(
       JSON.stringify({ type: 'chat', text: txt, sender: session.userName })
@@ -336,6 +350,8 @@ function ActiveRoomStage({
     const isLocal = trackRef.participant.identity === localParticipant?.identity;
     const isScreen = trackRef.source === Track.Source.ScreenShare;
     const hasVideo = isTrackReference(trackRef) && !!trackRef.publication?.track && !trackRef.publication?.isMuted;
+    const dims = isTrackReference(trackRef) ? trackRef.publication?.dimensions : undefined;
+    const isLandscapeRemote = !isLocal && !isScreen && !!dims && dims.width > dims.height * 1.15;
     const name = (trackRef.participant.name || trackRef.participant.identity) + (isLocal ? ' (Siz)' : '');
     const initial = (trackRef.participant.name || 'İ').trim().charAt(0).toUpperCase();
     const isSpot = spotlightKey === key;
@@ -365,7 +381,7 @@ function ActiveRoomStage({
               ref={enablePip ? pipVideoRef : undefined}
               trackRef={trackRef}
               style={StyleSheet.absoluteFill}
-              objectFit={isScreen ? 'contain' : 'cover'}
+              objectFit={isScreen || isLandscapeRemote ? 'contain' : 'cover'}
               mirror={isLocal && !isScreen && !isBackCam}
               zOrder={isLocalMini ? 1 : 0}
               iosPIP={
@@ -569,27 +585,36 @@ function ActiveRoomStage({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.sheetBackdrop}>
           <View style={styles.sheetCard}>
+            <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Canlı Chat</Text>
-              <TouchableOpacity onPress={() => setChatOpen(false)}>
-                <Ionicons name="close" size={24} color="#cbd5e1" />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="chatbubble-ellipses" size={19} color="#818cf8" />
+                <Text style={styles.sheetTitle}>Canlı Chat</Text>
+              </View>
+              <TouchableOpacity style={styles.sheetCloseBtn} onPress={() => setChatOpen(false)}>
+                <Ionicons name="close" size={20} color="#cbd5e1" />
               </TouchableOpacity>
             </View>
-            <ScrollView style={{ maxHeight: 340, marginBottom: 10 }}>
+            <ScrollView style={{ maxHeight: 340, marginBottom: 12 }}>
               {chatMessages.length === 0 ? (
-                <Text style={{ color: '#64748b', textAlign: 'center', paddingVertical: 28, fontSize: 13 }}>
+                <Text style={{ color: '#64748b', textAlign: 'center', paddingVertical: 32, fontSize: 13 }}>
                   Hələ mesaj yoxdur. İlk mesajı siz yazın.
                 </Text>
               ) : (
-                chatMessages.map((m) => (
-                  <View key={m.id} style={styles.chatBubble}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                      <Text style={{ color: '#a5b4fc', fontSize: 11.5, fontWeight: '700' }}>{m.sender}</Text>
-                      <Text style={{ color: '#64748b', fontSize: 10.5 }}>{m.time}</Text>
+                chatMessages.map((m) => {
+                  const isMine = m.id.endsWith('_me');
+                  return (
+                    <View
+                      key={m.id}
+                      style={[styles.chatBubble, isMine && styles.chatBubbleMine]}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <Text style={{ color: isMine ? '#c7d2fe' : '#93c5fd', fontSize: 11.5, fontWeight: '700' }}>{m.sender}</Text>
+                        <Text style={{ color: '#64748b', fontSize: 10.5 }}>{m.time}</Text>
+                      </View>
+                      <Text style={{ color: '#f8fafc', fontSize: 13.5, lineHeight: 19 }}>{m.text}</Text>
                     </View>
-                    <Text style={{ color: '#f1f5f9', fontSize: 13.5 }}>{m.text}</Text>
-                  </View>
-                ))
+                  );
+                })
               )}
             </ScrollView>
             {!isStealth && (
@@ -619,19 +644,23 @@ function ActiveRoomStage({
         onRequestClose={() => setParticipantsOpen(false)}>
         <View style={styles.sheetBackdrop}>
           <View style={styles.sheetCard}>
+            <View style={styles.sheetHandle} />
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>İştirakçılar ({participants.length})</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="people" size={19} color="#818cf8" />
+                <Text style={styles.sheetTitle}>İştirakçılar ({participants.length})</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {session.isHost && (
                   <TouchableOpacity
                     style={styles.muteAllPill}
                     onPress={() => handleHostMute('', 'ALL_AUDIO')}>
-                    <Ionicons name="mic-off" size={14} color="#fff" />
-                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>Hamını səssizə al</Text>
+                    <Ionicons name="mic-off" size={14} color="#fca5a5" />
+                    <Text style={{ color: '#fecaca', fontSize: 12, fontWeight: '700' }}>Hamını susdur</Text>
                   </TouchableOpacity>
                 )}
-                <TouchableOpacity onPress={() => setParticipantsOpen(false)}>
-                  <Ionicons name="close" size={24} color="#cbd5e1" />
+                <TouchableOpacity style={styles.sheetCloseBtn} onPress={() => setParticipantsOpen(false)}>
+                  <Ionicons name="close" size={20} color="#cbd5e1" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -710,7 +739,13 @@ export function NativeMeetOverlay() {
   const [preMic, setPreMic] = useState(true);
   const [preCam, setPreCam] = useState(true);
   const [stealthActive, setStealthActive] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    setTermsAccepted(!!activeNativeMeet?.termsAccepted || !!activeNativeMeet?.isSuper);
+  }, [activeNativeMeet]);
 
   useEffect(() => {
     if (!activeNativeMeet) {
@@ -720,13 +755,16 @@ export function NativeMeetOverlay() {
       setStealthActive(false);
       if (pollRef.current) clearInterval(pollRef.current);
       AudioSession.stopAudioSession().catch(() => {});
+      ScreenOrientation?.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
       return;
     }
     ensureLiveKitGlobals();
     AudioSession.startAudioSession().catch(() => {});
+    ScreenOrientation?.unlockAsync().catch(() => {});
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
       AudioSession.stopAudioSession().catch(() => {});
+      ScreenOrientation?.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
     };
   }, [activeNativeMeet]);
 
@@ -735,12 +773,16 @@ export function NativeMeetOverlay() {
       if (!activeNativeMeet) return;
       try {
         const useStealth = !!stealthMode && !!activeNativeMeet.isSuper;
+        if (!useStealth && !termsAccepted) {
+          Alert.alert('İstifadə Şərtləri', 'Görüşə qoşulmaq üçün İstifadə Şərtləri və Davranış Qaydalarını qəbul etməlisiniz.');
+          return;
+        }
         const res = await meetApiCall(
           activeNativeMeet.code,
           '/join',
           activeNativeMeet.nativeAuth,
           'POST',
-          useStealth ? { stealth: true } : {}
+          useStealth ? { stealth: true } : { terms_accepted: true }
         );
         if (res?.status === 'approved' && res?.token) {
           if (pollRef.current) clearInterval(pollRef.current);
@@ -819,18 +861,76 @@ export function NativeMeetOverlay() {
               </View>
             ) : (
               <>
+                <View style={styles.prePreviewStage}>
+                  <View style={styles.preAvatarHalo}>
+                    <View style={styles.preAvatarCircle}>
+                      <Text style={styles.preAvatarInitial}>
+                        {(activeNativeMeet.userName || 'İ').trim().charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.preUserName} numberOfLines={1}>
+                    {activeNativeMeet.userName}
+                  </Text>
+                  <View style={styles.preStatusPills}>
+                    <View style={[styles.preStatusPill, !preMic && styles.preStatusPillOff]}>
+                      <Ionicons name={preMic ? 'mic' : 'mic-off'} size={12} color={preMic ? '#86efac' : '#fca5a5'} />
+                      <Text style={[styles.preStatusPillText, !preMic && { color: '#fca5a5' }]}>
+                        {preMic ? 'Mikrofon açıq' : 'Səssiz'}
+                      </Text>
+                    </View>
+                    <View style={[styles.preStatusPill, !preCam && styles.preStatusPillOff]}>
+                      <Ionicons name={preCam ? 'videocam' : 'videocam-off'} size={12} color={preCam ? '#86efac' : '#fca5a5'} />
+                      <Text style={[styles.preStatusPillText, !preCam && { color: '#fca5a5' }]}>
+                        {preCam ? 'Kamera açıq' : 'Kamera bağlı'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
                 <View style={styles.preToggleRow}>
                   <TouchableOpacity
-                    style={[styles.dockBtn, !preMic && styles.dockBtnOff]}
-                    onPress={() => setPreMic((v) => !v)}>
+                    style={[styles.preToggleItem, !preMic && styles.preToggleItemOff]}
+                    onPress={() => {
+                      Haptics.selectionAsync().catch(() => {});
+                      setPreMic((v) => !v);
+                    }}>
                     <Ionicons name={preMic ? 'mic' : 'mic-off'} size={22} color="#fff" />
+                    <Text style={styles.preToggleLabel}>Mikrofon</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.dockBtn, !preCam && styles.dockBtnOff]}
-                    onPress={() => setPreCam((v) => !v)}>
+                    style={[styles.preToggleItem, !preCam && styles.preToggleItemOff]}
+                    onPress={() => {
+                      Haptics.selectionAsync().catch(() => {});
+                      setPreCam((v) => !v);
+                    }}>
                     <Ionicons name={preCam ? 'videocam' : 'videocam-off'} size={22} color="#fff" />
+                    <Text style={styles.preToggleLabel}>Kamera</Text>
                   </TouchableOpacity>
                 </View>
+
+                {!activeNativeMeet.termsAccepted && !activeNativeMeet.isSuper && (
+                  <View style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12, padding: 11, marginBottom: 14 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <TouchableOpacity onPress={() => setTermsAccepted((v) => !v)}>
+                        <Ionicons
+                          name={termsAccepted ? 'checkbox' : 'square-outline'}
+                          size={22}
+                          color={termsAccepted ? '#6366f1' : '#94a3b8'}
+                        />
+                      </TouchableOpacity>
+                      <Text style={{ flex: 1, color: '#cbd5e1', fontSize: 12.5, lineHeight: 18 }}>
+                        İdrak Meet{' '}
+                        <Text
+                          onPress={() => setTermsModalOpen(true)}
+                          style={{ color: '#818cf8', fontWeight: '700', textDecorationLine: 'underline' }}>
+                          İstifadə Şərtləri və Davranış Qaydalarını
+                        </Text>{' '}
+                        oxudum və qəbul edirəm.
+                      </Text>
+                    </View>
+                  </View>
+                )}
 
                 <TouchableOpacity style={styles.joinCta} onPress={() => checkJoin(false)}>
                   <Ionicons name="videocam" size={20} color="#fff" />
@@ -854,6 +954,42 @@ export function NativeMeetOverlay() {
               <Text style={styles.cancelBtnText}>Geri qayıt</Text>
             </TouchableOpacity>
           </View>
+
+          <Modal
+            visible={termsModalOpen}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setTermsModalOpen(false)}>
+            <View style={styles.sheetBackdrop}>
+              <View style={styles.sheetCard}>
+                <View style={styles.sheetHandle} />
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>İstifadə Şərtləri və Qaydalar</Text>
+                  <TouchableOpacity style={styles.sheetCloseBtn} onPress={() => setTermsModalOpen(false)}>
+                    <Ionicons name="close" size={20} color="#cbd5e1" />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView style={{ maxHeight: 380, marginBottom: 14 }}>
+                  <Text style={{ color: '#cbd5e1', fontSize: 13, lineHeight: 20 }}>
+                    {'İdrak Liseyi tərəfindən təqdim olunan İdrak Meet platformasından istifadə etməklə aşağıdakı şərtləri qəbul etmiş sayılırsınız:\n\n'}
+                    {'1. Şəxsi Məsuliyyət: Görüş zamanı paylaşdığınız səs, görüntü, ekran görüntüsü və yazılı mesajlara görə yalnız siz şəxsən hüquqi və mənəvi məsuliyyət daşıyırsınız.\n\n'}
+                    {'2. Qadağan Olunmuş Davranışlar: Söyüş, təhqir, böhtan, qeyri-etik davranışlar; Azərbaycan Respublikasının Konstitusiyasına, qanunvericiliyinə, dövlət rəmzlərinə və dövlət rəhbərliyinə zidd çıxışlar və materiallar; milli/dini ədavət və ya zorakılıq təbliği; tədris prosesinin pozulması qəti qadağandır.\n\n'}
+                    {'3. Məxfilik: Şagird və müəllimlərin icazəsi olmadan ekran çəkilişi aparmaq və paylaşmaq qadağandır.\n\n'}
+                    {'4. Audit Qeydiyyatı: Təhlükəsizlik məqsədilə giriş məlumatları (ad, IP, cihaz, vaxt) sistemdə qeydə alınır və qanun pozuntusu halında rəhbərliyə və ya səlahiyyətli orqanlara təqdim oluna bilər.'}
+                  </Text>
+                </ScrollView>
+                <TouchableOpacity
+                  style={styles.joinCta}
+                  onPress={() => {
+                    setTermsAccepted(true);
+                    setTermsModalOpen(false);
+                  }}>
+                  <Ionicons name="checkmark-circle" size={19} color="#fff" />
+                  <Text style={styles.joinCtaText}>Oxudum və Qəbul Edirəm</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
         </SafeAreaView>
       )}
     </View>
@@ -867,29 +1003,32 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#0b0e14',
+    backgroundColor: '#070a12',
     zIndex: 9999,
   },
   roomContainer: {
     flex: 1,
-    backgroundColor: '#0b0e14',
+    backgroundColor: '#070a12',
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginHorizontal: 10,
+    marginTop: 4,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#141824',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(16, 22, 38, 0.92)',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)',
     gap: 10,
   },
   liveDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#23a559',
+    backgroundColor: '#22c55e',
   },
   topTitle: {
     color: '#f8fafc',
@@ -910,18 +1049,21 @@ const styles = StyleSheet.create({
   topIconBtn: {
     width: 36,
     height: 36,
-    borderRadius: 10,
-    backgroundColor: '#232a3d',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topIconBtnLock: {
-    backgroundColor: 'rgba(245,158,11,0.22)',
+    backgroundColor: 'rgba(245,158,11,0.2)',
     borderWidth: 1,
     borderColor: 'rgba(245,158,11,0.45)',
   },
   topIconBtnDanger: {
-    backgroundColor: 'rgba(237,66,69,0.22)',
+    backgroundColor: 'rgba(239,68,68,0.2)',
+    borderColor: 'rgba(239,68,68,0.38)',
   },
   joinReqBanner: {
     flexDirection: 'row',
@@ -930,10 +1072,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
     marginTop: 8,
     padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#1e2433',
+    borderRadius: 16,
+    backgroundColor: '#131a2e',
     borderWidth: 1,
-    borderColor: 'rgba(99,102,241,0.5)',
+    borderColor: 'rgba(99,102,241,0.48)',
   },
   joinReqTitle: {
     color: '#fff',
@@ -947,16 +1089,18 @@ const styles = StyleSheet.create({
   acceptBtn: {
     width: 34,
     height: 34,
-    borderRadius: 10,
-    backgroundColor: '#23a559',
+    borderRadius: 11,
+    backgroundColor: '#22c55e',
     alignItems: 'center',
     justifyContent: 'center',
   },
   rejectBtn: {
     width: 34,
     height: 34,
-    borderRadius: 10,
-    backgroundColor: 'rgba(237,66,69,0.25)',
+    borderRadius: 11,
+    backgroundColor: 'rgba(239,68,68,0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(239,68,68,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -974,33 +1118,40 @@ const styles = StyleSheet.create({
     aspectRatio: 3 / 4,
   },
   tile: {
-    backgroundColor: '#1a1f2e',
-    borderRadius: 16,
+    backgroundColor: '#101627',
+    borderRadius: 22,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
   tileSpeaking: {
-    borderColor: '#23a559',
+    borderColor: '#22c55e',
+    borderWidth: 2,
   },
   localPipTile: {
     position: 'absolute',
     right: 12,
     bottom: 12,
-    width: 112,
-    height: 158,
-    borderRadius: 14,
+    width: 110,
+    height: 156,
+    borderRadius: 18,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: 'rgba(255,255,255,0.32)',
     zIndex: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 14,
+    elevation: 10,
   },
   avatarCircle: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    backgroundColor: '#5865f2',
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: '#4f46e5',
+    borderWidth: 3,
+    borderColor: 'rgba(129,140,248,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1008,23 +1159,26 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    borderWidth: 2,
   },
   avatarText: {
     color: '#fff',
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '800',
   },
   tileNameBar: {
     position: 'absolute',
-    left: 8,
-    bottom: 8,
+    left: 10,
+    bottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(11,14,20,0.72)',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
+    backgroundColor: 'rgba(7,10,18,0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
     maxWidth: '85%',
   },
   tileNameText: {
@@ -1040,9 +1194,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: 'rgba(15,23,42,0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 9,
+    borderRadius: 999,
   },
   zoomBadgeText: {
     color: '#fff',
@@ -1051,9 +1207,9 @@ const styles = StyleSheet.create({
   },
   dockWrap: {
     paddingHorizontal: 12,
-    paddingBottom: 8,
+    paddingBottom: 10,
     paddingTop: 4,
-    backgroundColor: '#0b0e14',
+    backgroundColor: '#070a12',
   },
   dock: {
     flexDirection: 'row',
@@ -1062,33 +1218,59 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    backgroundColor: '#161b2a',
-    borderRadius: 30,
+    backgroundColor: '#11182b',
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(129,140,248,0.18)',
+    borderColor: 'rgba(255,255,255,0.12)',
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    elevation: 12,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  sheetCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chatBubble: {
-    backgroundColor: '#1a1f2e',
-    borderRadius: 12,
-    padding: 10,
+    backgroundColor: '#172036',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    padding: 11,
     marginBottom: 8,
+  },
+  chatBubbleMine: {
+    backgroundColor: 'rgba(99,102,241,0.22)',
+    borderColor: 'rgba(129,140,248,0.35)',
   },
   chatInputField: {
     flex: 1,
-    backgroundColor: '#1a1f2e',
-    borderRadius: 12,
+    backgroundColor: '#172036',
+    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     color: '#fff',
     fontSize: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
   chatSendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#5865f2',
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: '#6366f1',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1096,12 +1278,15 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#232a3d',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   dockBtnOff: {
-    backgroundColor: '#ed4245',
+    backgroundColor: '#ef4444',
+    borderColor: 'rgba(252,165,165,0.35)',
   },
   leaveBtn: {
     flexDirection: 'row',
@@ -1110,7 +1295,7 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 18,
     borderRadius: 24,
-    backgroundColor: '#ed4245',
+    backgroundColor: '#ef4444',
   },
   leaveText: {
     color: '#fff',
@@ -1124,7 +1309,7 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#ed4245',
+    backgroundColor: '#ef4444',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -1136,14 +1321,17 @@ const styles = StyleSheet.create({
   },
   sheetBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(3,6,14,0.72)',
     justifyContent: 'flex-end',
   },
   sheetCard: {
-    backgroundColor: '#141824',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    backgroundColor: '#0f1526',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderTopWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
     padding: 18,
+    paddingTop: 12,
     paddingBottom: 32,
   },
   sheetHeader: {
@@ -1161,25 +1349,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#232a3d',
+    backgroundColor: 'rgba(239,68,68,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(239,68,68,0.35)',
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 9,
+    borderRadius: 999,
   },
   sectionLabel: {
     color: '#94a3b8',
     fontSize: 11,
     fontWeight: '700',
-    marginBottom: 6,
+    letterSpacing: 0.6,
+    marginBottom: 8,
   },
   pRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#1a1f2e',
-    padding: 11,
-    borderRadius: 11,
-    marginBottom: 7,
+    backgroundColor: '#161e33',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    padding: 12,
+    borderRadius: 14,
+    marginBottom: 8,
     gap: 8,
   },
   pName: {
@@ -1189,10 +1382,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   miniActBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#232a3d',
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.09)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1200,59 +1393,156 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: 18,
+    backgroundColor: '#070a12',
   },
   prejoinCard: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: '#141824',
-    borderRadius: 22,
+    backgroundColor: '#101628',
+    borderRadius: 28,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(255,255,255,0.1)',
+    shadowColor: '#000',
+    shadowOpacity: 0.55,
+    shadowRadius: 28,
+    elevation: 16,
   },
   brandBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(88,101,242,0.2)',
-    paddingHorizontal: 12,
+    backgroundColor: 'rgba(99,102,241,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(129,140,248,0.35)',
+    paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 10,
+    borderRadius: 999,
     marginBottom: 14,
   },
   brandText: {
-    color: '#c7d2fe',
+    color: '#e0e7ff',
     fontWeight: '700',
-    fontSize: 13,
+    fontSize: 12.5,
   },
   prejoinTitle: {
     color: '#fff',
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 6,
+    marginBottom: 5,
   },
   prejoinSub: {
     color: '#94a3b8',
-    fontSize: 13,
+    fontSize: 12.5,
     textAlign: 'center',
+    marginBottom: 16,
+  },
+  prePreviewStage: {
+    width: '100%',
+    backgroundColor: '#090d18',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    paddingVertical: 22,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  preAvatarHalo: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: 'rgba(99,102,241,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  preAvatarCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#6366f1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  preAvatarInitial: {
+    color: '#fff',
+    fontSize: 30,
+    fontWeight: '800',
+  },
+  preUserName: {
+    color: '#f8fafc',
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+  preStatusPills: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  preStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(34,197,94,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(34,197,94,0.3)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  preStatusPillOff: {
+    backgroundColor: 'rgba(239,68,68,0.14)',
+    borderColor: 'rgba(239,68,68,0.32)',
+  },
+  preStatusPillText: {
+    color: '#86efac',
+    fontSize: 11,
+    fontWeight: '600',
   },
   preToggleRow: {
     flexDirection: 'row',
-    gap: 16,
-    marginVertical: 24,
+    gap: 12,
+    width: '100%',
+    marginBottom: 16,
+  },
+  preToggleItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  preToggleItemOff: {
+    backgroundColor: 'rgba(239,68,68,0.22)',
+    borderColor: 'rgba(239,68,68,0.45)',
+  },
+  preToggleLabel: {
+    color: '#fff',
+    fontSize: 13.5,
+    fontWeight: '600',
   },
   joinCta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#5865f2',
+    backgroundColor: '#6366f1',
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: 15,
+    borderRadius: 16,
+    shadowColor: '#6366f1',
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    elevation: 8,
   },
   joinCtaText: {
     color: '#fff',

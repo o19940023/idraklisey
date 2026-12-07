@@ -426,12 +426,17 @@ export const ADMISSIONS_MOBILE_CSS = `
   .adm-sheet {
     width: 100%;
     max-width: 520px;
-    max-height: 85vh;
+    max-height: 78vh;
+    max-height: 78dvh;
     background: #FFFFFF;
     border-top-left-radius: 24px;
     border-top-right-radius: 24px;
-    padding: 12px 16px 26px 16px;
+    padding: 12px 16px calc(92px + env(safe-area-inset-bottom, 12px)) 16px !important;
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.22);
   }
   .adm-sheet-handle {
@@ -439,15 +444,15 @@ export const ADMISSIONS_MOBILE_CSS = `
     height: 4px;
     border-radius: 4px;
     background: #CBD5E1;
-    margin: 0 auto 12px auto;
+    margin: 0 auto 10px auto;
   }
   .adm-action-row {
     width: 100%;
     border: 1px solid #EEF2F6;
     background: #F8FAFC;
     border-radius: 13px;
-    padding: 11px 13px;
-    margin-bottom: 8px;
+    padding: 10px 12px;
+    margin-bottom: 7px;
     display: flex;
     align-items: center;
     justify-content: space-between;

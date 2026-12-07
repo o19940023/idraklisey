@@ -471,7 +471,16 @@ export const PARENT_CONTRACTS_MOBILE_JS = `
           } else {
             var idxStr = (tds[0].textContent || '').trim();
             var monthStr = (tds[1].textContent || '').trim();
-            var dueAmtStr = (tds[2].textContent || '').trim();
+            var isPartial = tr.getAttribute('data-partial') === '1';
+            var paidVal = tr.getAttribute('data-paid') || '';
+            var remVal = tr.getAttribute('data-remaining') || '';
+            var totalVal = tr.getAttribute('data-total') || '';
+            var dueAmtStr = isPartial && remVal
+              ? ('Qalıq: ' + remVal + ' AZN')
+              : ((tds[2].childNodes[0] ? tds[2].childNodes[0].textContent : tds[2].textContent) || '').trim();
+            var subStr = isPartial && paidVal && totalVal
+              ? ('Qismən ödənilib: ' + paidVal + ' / ' + totalVal + ' AZN')
+              : 'Aylıq ödəniş';
             var statusEl = tds[3] ? tds[3].querySelector('.badge') : null;
             var statusHtml = statusEl ? statusEl.outerHTML : (tds[3] ? esc(tds[3].textContent || '') : '');
             html +=
@@ -480,11 +489,11 @@ export const PARENT_CONTRACTS_MOBILE_JS = `
               + '<div class="idrak-pc-idx-circle">' + esc(idxStr || '•') + '</div>'
               + '<div style="min-width:0;">'
               + '<div class="idrak-pc-ledger-title">' + esc(monthStr) + '</div>'
-              + '<div class="idrak-pc-ledger-sub">Aylıq ödəniş</div>'
+              + '<div class="idrak-pc-ledger-sub"' + (isPartial ? ' style="color:#0369A1 !important;font-weight:700 !important;"' : '') + '>' + esc(subStr) + '</div>'
               + '</div>'
               + '</div>'
               + '<div class="idrak-pc-ledger-right">'
-              + '<div class="idrak-pc-ledger-amt">' + esc(dueAmtStr) + '</div>'
+              + '<div class="idrak-pc-ledger-amt"' + (isPartial ? ' style="color:#DC2626 !important;"' : '') + '>' + esc(dueAmtStr) + '</div>'
               + statusHtml
               + '</div>'
               + '</div>';

@@ -20,6 +20,7 @@ export function UpdateAvailableOverlay() {
   const lastCheckedRef = useRef<number>(0);
 
   const runCheck = useCallback(async () => {
+    if (__DEV__) return;
     const now = Date.now();
     if (now - lastCheckedRef.current < 30 * 60 * 1000) return;
     lastCheckedRef.current = now;

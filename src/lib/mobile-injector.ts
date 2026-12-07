@@ -2291,14 +2291,37 @@ export const MOBILE_CUSTOM_CSS = `
   html.idrak-ios #idrak-med-sheet,
   html.idrak-ios .itk-sheet-body,
   html.idrak-ios .idm-sheet-body,
-  html.idrak-ios .adm-sheet,
   html.idrak-ios .clm-sheet,
   html.idrak-ios .clm-sheet-body,
   html.idrak-ios .grm-sheet,
-  html.idrak-ios .txm-sheet,
-  html.idrak-ios #idrak-gpa-modal-backdrop > div,
-  html.idrak-ios #idrak-att-modal-backdrop > div {
+  html.idrak-ios .txm-sheet {
     padding-bottom: calc(116px + env(safe-area-inset-bottom, 20px)) !important;
+  }
+
+  .idrak-modal-scroll-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y !important;
+    padding: 14px 14px calc(32px + env(safe-area-inset-bottom, 16px)) 14px !important;
+  }
+
+  html.idrak-ios .idrak-modal-scroll-body {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 24px)) !important;
+  }
+
+  #idrak-debt-ack-backdrop .idrak-debt-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y !important;
+    padding: 12px 14px !important;
   }
 
   html.idrak-ios .idrak-employee-save-bar,
@@ -3231,6 +3254,28 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
           if (!isNaN(n)) unreadCount = n;
         }
 
+        // Sync live unread count (notifications + ticket notifications) to native bell & OS app icon badge
+        if (!window.__IDRAK_BADGE_SYNC_BOUND) {
+          window.__IDRAK_BADGE_SYNC_BOUND = true;
+          var syncLiveBadge = function() {
+            fetch(window.location.origin + '/panel/notifications/get-latest', {
+              credentials: 'same-origin',
+              headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            }).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+              if (d && typeof d.unread_count !== 'undefined') {
+                post({ type: 'BADGE_COUNT', count: Math.max(0, parseInt(d.unread_count, 10) || 0) });
+              }
+            }).catch(function() {});
+          };
+          syncLiveBadge();
+          document.addEventListener('click', function(ev) {
+            var t = ev.target;
+            if (t && t.closest && (t.closest('#mark-all-read-btn') || t.closest('.idrak-notif-markall-btn') || t.closest('.notification-card-item'))) {
+              setTimeout(syncLiveBadge, 650);
+            }
+          }, true);
+        }
+
         var roleOptions = [];
         var seenRoleKeys = {};
         var switchForms = document.querySelectorAll('form[action*="switch-role"], form[action*="switch-guard"]');
@@ -3968,6 +4013,11 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                     +     '<div class="ip-cs-row-body"><div class="ip-cs-row-title">Ev tapşırığı</div><div class="ip-cs-row-sub" id="ip-cs-assign-sub">Yüklənir...</div></div>'
                     +     '<i class="fas fa-chevron-right ip-lesson-chev"></i>'
                     +   '</a>'
+                    +   '<a class="ip-cs-row" id="ip-cs-requests-row" href="' + esc(window.location.origin + '/panel/parent/requests') + '">'
+                    +     '<div class="ip-cs-row-ico" style="background:#ECFDF5;color:#059669;"><i class="fas fa-file-signature"></i></div>'
+                    +     '<div class="ip-cs-row-body"><div class="ip-cs-row-title">Müraciətlər və Çıxış İcazəsi</div><div class="ip-cs-row-sub">İmzalı ərizə göndər və statusa bax</div></div>'
+                    +     '<i class="fas fa-chevron-right ip-lesson-chev"></i>'
+                    +   '</a>'
                     +   '<a class="ip-cs-row" id="ip-cs-clubs-row" href="' + esc(activeChild.clubsUrl) + '">'
                     +     '<div class="ip-cs-row-ico" style="background:#F5F3FF;color:#7C3AED;"><i class="fas fa-palette"></i></div>'
                     +     '<div class="ip-cs-row-body"><div class="ip-cs-row-title">Dərnəklər və Klublar</div><div class="ip-cs-row-sub">Kataloqa və qeydiyyata bax</div></div>'
@@ -4022,12 +4072,22 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                       + '</div>';
                   }
 
+                  var prevHtmlOverflow = document.documentElement.style.overflow;
+                  var prevBodyOverflow = document.body.style.overflow;
+                  document.documentElement.style.overflow = 'hidden';
+                  document.body.style.overflow = 'hidden';
+                  var closeGpaModal = function() {
+                    document.documentElement.style.overflow = prevHtmlOverflow;
+                    document.body.style.overflow = prevBodyOverflow;
+                    if (bd.parentNode) bd.parentNode.removeChild(bd);
+                  };
+
                   var bd = document.createElement('div');
                   bd.id = 'idrak-gpa-modal-backdrop';
-                  bd.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:flex-end;justify-content:center;';
+                  bd.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain;';
                   bd.innerHTML =
-                    '<div style="width:100%;max-height:88vh;background:#F4F7FC;border-radius:28px 28px 0 0;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 -16px 48px rgba(0,0,0,0.4);">'
-                    + '<div style="background:linear-gradient(180deg,#081028 0%,#10204A 100%);padding:12px 18px 18px;color:#FFFFFF;">'
+                    '<div style="width:100%;max-height:85vh;max-height:85dvh;background:#F4F7FC;border-radius:28px 28px 0 0;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 -16px 48px rgba(0,0,0,0.4);">'
+                    + '<div style="flex-shrink:0;background:linear-gradient(180deg,#081028 0%,#10204A 100%);padding:12px 18px 18px;color:#FFFFFF;">'
                     +   '<div style="width:42px;height:4px;border-radius:999px;background:rgba(255,255,255,0.22);margin:0 auto 12px;"></div>'
                     +   '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">'
                     +     '<div>'
@@ -4040,11 +4100,11 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                     +     '</div>'
                     +   '</div>'
                     + '</div>'
-                    + '<div style="padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;">' + cardsHtml + '</div>'
+                    + '<div class="idrak-modal-scroll-body">' + cardsHtml + '</div>'
                     + '</div>';
                   bd.addEventListener('click', function(ev) {
-                    if (ev.target === bd || (ev.target && ev.target.id === 'ip-gpa-close')) {
-                      bd.parentNode.removeChild(bd);
+                    if (ev.target === bd || (ev.target && (ev.target.id === 'ip-gpa-close' || (ev.target.closest && ev.target.closest('#ip-gpa-close'))))) {
+                      closeGpaModal();
                     }
                   });
                   document.body.appendChild(bd);
@@ -4105,12 +4165,22 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                       + '</div>';
                   }
 
+                  var prevHtmlOverflowA = document.documentElement.style.overflow;
+                  var prevBodyOverflowA = document.body.style.overflow;
+                  document.documentElement.style.overflow = 'hidden';
+                  document.body.style.overflow = 'hidden';
+                  var closeAttModal = function() {
+                    document.documentElement.style.overflow = prevHtmlOverflowA;
+                    document.body.style.overflow = prevBodyOverflowA;
+                    if (bd.parentNode) bd.parentNode.removeChild(bd);
+                  };
+
                   var bd = document.createElement('div');
                   bd.id = 'idrak-att-modal-backdrop';
-                  bd.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:flex-end;justify-content:center;';
+                  bd.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain;';
                   bd.innerHTML =
-                    '<div style="width:100%;max-height:88vh;background:#F4F7FC;border-radius:28px 28px 0 0;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 -16px 48px rgba(0,0,0,0.4);">'
-                    + '<div style="background:linear-gradient(180deg,#081028 0%,#10204A 100%);padding:12px 18px 18px;color:#FFFFFF;">'
+                    '<div style="width:100%;max-height:85vh;max-height:85dvh;background:#F4F7FC;border-radius:28px 28px 0 0;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 -16px 48px rgba(0,0,0,0.4);">'
+                    + '<div style="flex-shrink:0;background:linear-gradient(180deg,#081028 0%,#10204A 100%);padding:12px 18px 18px;color:#FFFFFF;">'
                     +   '<div style="width:42px;height:4px;border-radius:999px;background:rgba(255,255,255,0.22);margin:0 auto 12px;"></div>'
                     +   '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">'
                     +     '<div>'
@@ -4123,15 +4193,15 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                     +     '</div>'
                     +   '</div>'
                     + '</div>'
-                    + '<div style="padding:14px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;">'
+                    + '<div class="idrak-modal-scroll-body">'
                     +   attListHtml
                     +   '<a href="' + esc(child.notesUrl) + '" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;background:#FFFFFF;border:1px solid #CBD5E1;color:#0F172A;border-radius:13px;padding:11px;font-size:13px;font-weight:700;text-decoration:none;">Bütün Akademik Qeydlərə Bax <i class="fas fa-arrow-right" style="font-size:11px;"></i></a>'
                     + '</div>'
                     + '</div>';
 
                   bd.addEventListener('click', function(ev) {
-                    if (ev.target === bd || (ev.target && ev.target.id === 'ip-att-close')) {
-                      bd.parentNode.removeChild(bd);
+                    if (ev.target === bd || (ev.target && (ev.target.id === 'ip-att-close' || (ev.target.closest && ev.target.closest('#ip-att-close'))))) {
+                      closeAttModal();
                     }
                   });
                   document.body.appendChild(bd);
@@ -4140,7 +4210,7 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                     btn.addEventListener('click', function() {
                       var idx = parseInt(btn.getAttribute('data-att-ex-idx'), 10);
                       if (excuseItems[idx] && excuseItems[idx].btn) {
-                        if (bd.parentNode) bd.parentNode.removeChild(bd);
+                        closeAttModal();
                         excuseItems[idx].btn.click();
                       }
                     });
@@ -4148,6 +4218,21 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
                 };
 
                 var currentChild = activeChild;
+                // D. Overdue Debt Popup on every app launch until paid -> rendered in native full-screen Modal above Header & Tab Bar
+                try {
+                  var ackShownKey = 'idrak_overdue_ack_shown_v1';
+                  var alreadyShownThisLaunch = false;
+                  try { alreadyShownThisLaunch = sessionStorage.getItem(ackShownKey) === '1'; } catch (se) {}
+                  if (!alreadyShownThisLaunch) {
+                    fetch(window.location.origin + '/panel/parent/overdue-debt-status', {
+                      credentials: 'same-origin',
+                      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                    }).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+                      if (!d || !d.has_overdue || !(d.total_overdue > 0)) return;
+                      post({ type: 'SHOW_OVERDUE_DEBT_MODAL', payload: d });
+                    }).catch(function() {});
+                  }
+                } catch (debtErr) {}
                 var loadChildData = function(child) {
                   if (!child) return;
                   currentChild = child;

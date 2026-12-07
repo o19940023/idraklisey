@@ -1058,7 +1058,7 @@ export const DOCUMENTS_MOBILE_JS = `
     console.log('[IDRAK-MOBILE] Initializing Flagship Contracts & Documents / Sənəd İdarəetməsi Module...');
 
     var path = window.location.pathname || '';
-    var isContractsPage = path.includes('/contracts');
+    var isContractsPage = path.includes('/contracts') && !path.includes('/parent/contracts');
     var isEmpDocsPage = path.includes('/employee_documents') && !path.includes('/preview');
     var isDocPreviewPage = path.includes('/employee_documents/preview');
     var isDocTypesStore = path.includes('/document_types/store');
