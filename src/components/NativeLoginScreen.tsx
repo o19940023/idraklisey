@@ -27,7 +27,6 @@ export function NativeLoginScreen() {
     pendingLoginSubmission,
   } = usePortal();
 
-  const [loginMode, setLoginMode] = useState<'fin' | 'email'>('fin');
   const [loginValue, setLoginValue] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,14 +34,13 @@ export function NativeLoginScreen() {
   const [focused, setFocused] = useState<'login' | 'password' | null>(null);
 
   const isSubmitting = !!pendingLoginSubmission;
-  const effectiveType: 'email' | 'fin' = loginValue.includes('@') ? 'email' : loginMode;
+  const effectiveType: 'email' | 'fin' = loginValue.includes('@') ? 'email' : 'fin';
 
   useEffect(() => {
     (async () => {
       const saved = await getSavedCredentials();
       if (saved) {
         setLoginValue(saved.loginValue);
-        setLoginMode(saved.loginValue.includes('@') ? 'email' : 'fin');
       }
     })();
   }, []);
@@ -131,42 +129,6 @@ export function NativeLoginScreen() {
               </Text>
             </View>
 
-            {/* Segmented Login Mode Switch */}
-            <View style={styles.segTrack}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setLoginMode('fin');
-                }}
-                style={[styles.segBtn, loginMode === 'fin' && styles.segBtnActive]}>
-                <Ionicons
-                  name="card-outline"
-                  size={15}
-                  color={loginMode === 'fin' ? '#1D4ED8' : '#64748B'}
-                />
-                <Text style={[styles.segText, loginMode === 'fin' && styles.segTextActive]}>
-                  FİN Kod
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setLoginMode('email');
-                }}
-                style={[styles.segBtn, loginMode === 'email' && styles.segBtnActive]}>
-                <Ionicons
-                  name="mail-outline"
-                  size={15}
-                  color={loginMode === 'email' ? '#1D4ED8' : '#64748B'}
-                />
-                <Text style={[styles.segText, loginMode === 'email' && styles.segTextActive]}>
-                  E-poçt
-                </Text>
-              </TouchableOpacity>
-            </View>
-
             {errorText ? (
               <View style={styles.errorBox}>
                 <Ionicons name="alert-circle" size={18} color="#DC2626" />
@@ -174,13 +136,20 @@ export function NativeLoginScreen() {
               </View>
             ) : null}
 
-            {/* Login Field */}
-            <Text style={styles.label}>
-              {loginMode === 'email' ? 'Korporativ və ya şəxsi e-poçt' : 'FİN kod və ya istifadəçi kodu'}
-            </Text>
+            {/* Unified Login Field (auto-detects @ for email vs FIN) */}
+            <View style={styles.labelRow}>
+              <Text style={[styles.label, { marginBottom: 0 }]}>FİN kod və ya E-poçt</Text>
+              {loginValue.trim().length > 0 && (
+                <View style={styles.modeChip}>
+                  <Text style={styles.modeChipText}>
+                    {effectiveType === 'email' ? 'E-poçt' : 'FİN'}
+                  </Text>
+                </View>
+              )}
+            </View>
             <View style={[styles.inputBox, focused === 'login' && styles.inputBoxFocused]}>
               <Ionicons
-                name={loginMode === 'email' ? 'mail-outline' : 'person-outline'}
+                name={effectiveType === 'email' ? 'mail-outline' : 'person-outline'}
                 size={18}
                 color={focused === 'login' ? '#2563EB' : '#94A3B8'}
               />
@@ -190,13 +159,12 @@ export function NativeLoginScreen() {
                 onBlur={() => setFocused(null)}
                 onChangeText={(t) => {
                   setLoginValue(t);
-                  if (t.includes('@') && loginMode !== 'email') setLoginMode('email');
                   if (localError) setLocalError(null);
                 }}
-                placeholder={loginMode === 'email' ? 'ad.soyad@idrak.edu.az' : 'Məs: 5AB12CD'}
+                placeholder="Məs: 5AB12CD və ya ad.soyad@idrak.edu.az"
                 placeholderTextColor="#94A3B8"
-                autoCapitalize={loginMode === 'fin' ? 'characters' : 'none'}
-                keyboardType={loginMode === 'email' ? 'email-address' : 'default'}
+                autoCapitalize="none"
+                keyboardType="email-address"
                 autoCorrect={false}
                 returnKeyType="next"
                 style={styles.input}
@@ -454,37 +422,21 @@ const styles = StyleSheet.create({
     marginTop: 4,
     lineHeight: 18,
   },
-  segTrack: {
-    flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 18,
-    gap: 4,
-  },
-  segBtn: {
-    flex: 1,
-    height: 38,
-    borderRadius: 11,
+  labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    marginBottom: 7,
   },
-  segBtnActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+  modeChip: {
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
-  segText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  segTextActive: {
+  modeChipText: {
+    fontSize: 10.5,
+    fontWeight: '800',
     color: '#1D4ED8',
   },
   errorBox: {
