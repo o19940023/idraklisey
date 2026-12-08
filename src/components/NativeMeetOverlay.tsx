@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  DeviceEventEmitter,
   KeyboardAvoidingView,
   Modal,
   NativeModules,
@@ -103,12 +104,18 @@ function ActiveRoomStage({
   initialCam,
   isStealth,
   onLeave,
+  isMinimized,
+  isInOsPiP,
+  onToggleMinimize,
 }: {
   session: NativeMeetSession;
   initialMic: boolean;
   initialCam: boolean;
   isStealth: boolean;
   onLeave: () => void;
+  isMinimized: boolean;
+  isInOsPiP: boolean;
+  onToggleMinimize: () => void;
 }) {
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
@@ -267,6 +274,14 @@ function ActiveRoomStage({
         startIOSPIP(pipVideoRef);
       } catch {
         // ignore if unsupported
+      }
+      return;
+    }
+    if (Platform.OS === 'android') {
+      try {
+        NativeModules.IdrakPiP?.enterPiP?.();
+      } catch {
+        // ignore
       }
     }
   }, []);
@@ -440,10 +455,65 @@ function ActiveRoomStage({
     );
   };
 
+  // Compact WhatsApp-style floating mini window (in-app) OR clean full-bleed OS PiP window
+  const featuredTrack = primaryRemoteTrack || localCamTrack || tracks[0];
+  if (isInOsPiP) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#070a12' }}>
+        {featuredTrack ? renderTrackTile(featuredTrack, { flex: 1, borderRadius: 0 }, true, true) : null}
+      </View>
+    );
+  }
+
+  if (isMinimized) {
+    return (
+      <TouchableOpacity
+        activeOpacity={0.94}
+        onPress={onToggleMinimize}
+        style={styles.miniBubbleInner}>
+        {featuredTrack ? (
+          renderTrackTile(featuredTrack, { flex: 1, borderRadius: 18 }, true, true)
+        ) : (
+          <View style={styles.miniBubbleFallback}>
+            <View style={styles.liveDot} />
+            <Text style={styles.miniBubbleTitle} numberOfLines={1}>
+              {session.title}
+            </Text>
+          </View>
+        )}
+        <View style={styles.miniBubbleTopBadge}>
+          <View style={styles.liveDot} />
+          <Text style={styles.miniBubbleTime}>
+            {mm}:{ss}
+          </Text>
+        </View>
+        <View style={styles.miniBubbleActions}>
+          <TouchableOpacity
+            style={styles.miniExpandBtn}
+            onPress={onToggleMinimize}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="expand-outline" size={14} color="#fff" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.miniHangupBtn}
+            onPress={onLeave}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="call" size={13} color="#fff" style={{ transform: [{ rotate: '135deg' }] }} />
+          </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.roomContainer} edges={['top', 'bottom']}>
       {/* Top Header */}
       <View style={styles.topBar}>
+        <TouchableOpacity
+          style={[styles.topIconBtn, { marginRight: 8 }]}
+          onPress={onToggleMinimize}>
+          <Ionicons name="chevron-down" size={20} color="#fff" />
+        </TouchableOpacity>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={styles.liveDot} />
@@ -457,7 +527,7 @@ function ActiveRoomStage({
         </View>
 
         <View style={styles.topActions}>
-          {Platform.OS === 'ios' && primaryRemoteTrack && (
+          {(Platform.OS === 'android' || (Platform.OS === 'ios' && primaryRemoteTrack)) && (
             <TouchableOpacity style={styles.topIconBtn} onPress={handleTriggerPiP}>
               <Ionicons name="albums-outline" size={18} color="#fff" />
             </TouchableOpacity>
@@ -761,7 +831,38 @@ export function NativeMeetOverlay() {
   const [stealthActive, setStealthActive] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const [isInOsPiP, setIsInOsPiP] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = DeviceEventEmitter.addListener('IdrakPiPChanged', (inPiP: boolean) => {
+      setIsInOsPiP(!!inPiP);
+      if (inPiP) setIsMinimized(false);
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    const active = Boolean(activeNativeMeet && phase === 'connected' && lkToken);
+    if (Platform.OS === 'android') {
+      try {
+        NativeModules.IdrakPiP?.setMeetActive?.(active);
+      } catch {
+        // ignore
+      }
+    }
+    return () => {
+      if (Platform.OS === 'android') {
+        try {
+          NativeModules.IdrakPiP?.setMeetActive?.(false);
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [activeNativeMeet, phase, lkToken]);
 
   useEffect(() => {
     setTermsAccepted(!!activeNativeMeet?.termsAccepted || !!activeNativeMeet?.isSuper);
@@ -779,6 +880,9 @@ export function NativeMeetOverlay() {
       return;
     }
     ensureLiveKitGlobals();
+    AudioSession.configureAudio({
+      ios: { defaultOutput: 'speaker' },
+    }).catch(() => {});
     AudioSession.startAudioSession().catch(() => {});
     ScreenOrientation?.unlockAsync().catch(() => {});
     return () => {
@@ -839,8 +943,12 @@ export function NativeMeetOverlay() {
 
   if (!activeNativeMeet) return null;
 
+  const showMiniOverlay = phase === 'connected' && lkToken && isMinimized && !isInOsPiP;
+
   return (
-    <View style={styles.fullscreenOverlay}>
+    <View
+      style={showMiniOverlay ? styles.minimizedOverlay : styles.fullscreenOverlay}
+      pointerEvents="box-none">
       {phase === 'connected' && lkToken ? (
         <LiveKitRoom
           serverUrl={lkUrl}
@@ -848,13 +956,27 @@ export function NativeMeetOverlay() {
           connect={true}
           audio={!stealthActive && preMic}
           video={!stealthActive && preCam}
-          onDisconnected={() => closeNativeMeet()}>
+          onDisconnected={() => {
+            setIsMinimized(false);
+            setIsInOsPiP(false);
+            closeNativeMeet();
+          }}>
           <ActiveRoomStage
             session={activeNativeMeet}
             initialMic={stealthActive ? false : preMic}
             initialCam={stealthActive ? false : preCam}
             isStealth={stealthActive}
-            onLeave={closeNativeMeet}
+            isMinimized={isMinimized}
+            isInOsPiP={isInOsPiP}
+            onToggleMinimize={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setIsMinimized((v) => !v);
+            }}
+            onLeave={() => {
+              setIsMinimized(false);
+              setIsInOsPiP(false);
+              closeNativeMeet();
+            }}
           />
         </LiveKitRoom>
       ) : (
@@ -1025,6 +1147,86 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: '#070a12',
     zIndex: 9999,
+  },
+  minimizedOverlay: {
+    position: 'absolute',
+    top: 72,
+    right: 14,
+    width: 138,
+    height: 202,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: '#0b1020',
+    borderWidth: 2,
+    borderColor: 'rgba(96,165,250,0.65)',
+    zIndex: 9999,
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 18,
+  },
+  miniBubbleInner: {
+    flex: 1,
+    position: 'relative',
+    backgroundColor: '#0b1020',
+  },
+  miniBubbleFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 10,
+    gap: 6,
+  },
+  miniBubbleTitle: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  miniBubbleTopBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(7,10,18,0.75)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  miniBubbleTime: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  miniBubbleActions: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    right: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  miniExpandBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(15,23,42,0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniHangupBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#ed4245',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   roomContainer: {
     flex: 1,

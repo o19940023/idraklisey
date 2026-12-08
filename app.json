@@ -2,7 +2,7 @@
   "expo": {
     "name": "Idrak Lyceum",
     "slug": "ramiz",
-    "version": "2.0.7",
+    "version": "2.0.8",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "idrakliseyi",
@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "az.idrak.liseyi.public",
       "appleTeamId": "W24294ZD96",
-      "buildNumber": "58",
+      "buildNumber": "59",
       "supportsTablet": true,
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -65,7 +65,7 @@
     },
     "android": {
       "package": "az.idrak.liseyi",
-      "versionCode": 58,
+      "versionCode": 59,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
