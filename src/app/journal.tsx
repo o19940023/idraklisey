@@ -6,6 +6,7 @@ import {
   isHrRole,
   isItRole,
   isParentRole,
+  isPsychologistRole,
   isStudentRole,
   isTeacherRole,
   menuContainsUrl,
@@ -19,6 +20,7 @@ export default function JournalScreen() {
   const isIt = isItRole(user.role, menu);
   const isFinance = isFinanceRole(user.role, menu);
   const isHr = isHrRole(user.role, menu);
+  const isPsy = isPsychologistRole(user.role, menu);
   const isTeacher = isTeacherRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isStudent = isStudentRole(user.role);
@@ -66,6 +68,16 @@ export default function JournalScreen() {
         key="admissions-tab"
         initialUrl={targetUrl}
         defaultTitle={targetTitle}
+      />
+    );
+  }
+
+  if (isPsy) {
+    return (
+      <PortalWebViewScreen
+        key="psy-notes"
+        initialUrl={PORTAL_URLS.notes}
+        defaultTitle="Akademik Qeydlər"
       />
     );
   }

@@ -1,0 +1,78 @@
+========================================================================
+İDRAK LİSEYİ MOBİL TƏTBİQİ — STORE, EAS & BUILD MƏLUMATLARI
+Son yenilənmə: 30.11.2026
+========================================================================
+
+[1] TƏTBİQ VƏ STORE KİMLİK MƏLUMATLARI
+------------------------------------------------------------------------
+App Name (Display)        : İdrak Liseyi
+Expo Config Name (Target) : Idrak Liseyi
+Expo Slug                 : ramiz
+Expo Account / Team       : @ramizmehdi9s-team (ramizmehdi9)
+Expo Project ID           : 188b2586-8fcf-449f-8660-4710120f0b75
+iOS Bundle Identifier     : az.idrak.liseyi
+Android Package Name      : az.idrak.liseyi
+Apple Team ID             : W24294ZD96 (Ramiz Mehdiyev - Individual)
+Apple Provider ID         : 128364208
+Apple ID (Developer)      : ramizmehdi@icloud.com
+ASC App ID (App Store)    : 6801854699
+
+[2] EXPO / EAS iOS CREDENTIALS (EAS SERVERS)
+------------------------------------------------------------------------
+Distribution Certificate:
+  - Serial Number         : 4D6E89DBD49ADB271530AEA291755884
+  - Expiration Date       : Tue, 30 Nov 2027 22:32:48 GMT+0400
+
+Provisioning Profile:
+  - Developer Portal ID   : PXY3X7927X
+  - Status                : active
+  - Expiration Date       : Tue, 30 Nov 2027 22:32:48 GMT+0400
+
+App Store Connect API Key (EAS Submit):
+  - Key Name              : [Expo] EAS Submit OmFDffDO4Z
+  - Key ID                : GMX568C794
+  - Key Source            : EAS servers
+
+[3] SON BURAXILIŞ (v2.0.2 — BUILD 53)
+------------------------------------------------------------------------
+Version                   : 2.0.2
+iOS buildNumber           : 53
+Android versionCode       : 53
+Git Branch                : expo-v2 (origin: github.com/o19940023/idraklisey.git)
+Commit                    : 58e9eab
+
+iOS EAS Build ID          : a3f3559e-f2a0-452b-99dc-b55883d02f43
+iOS EAS Build URL         : https://expo.dev/accounts/ramizmehdi9s-team/projects/ramiz/builds/a3f3559e-f2a0-452b-99dc-b55883d02f43
+iOS EAS Submission ID     : 9c2caa0a-ccd0-4800-b747-e9efb0268022
+iOS EAS Submission URL    : https://expo.dev/accounts/ramizmehdi9s-team/projects/ramiz/submissions/9c2caa0a-ccd0-4800-b747-e9efb0268022
+
+Android AAB Output Path   : D:\IDRAK_FULL_BACKUP_20261106\IdrakSchoolMobileV2\android\app\build\outputs\bundle\release\app-release.aab
+Android AAB Size          : 73.32 MB
+
+[4] SÜRÜM KONTROLU (VERSION CHECK API)
+------------------------------------------------------------------------
+Endpoint                  : GET https://portal.idrak.edu.az/api/mobile/version
+Laravel Config            : D:\IDRAK_FULL_BACKUP_20261106\IdrakSchoolManagment\config\mobile.php
+Laravel Route             : D:\IDRAK_FULL_BACKUP_20261106\IdrakSchoolManagment\routes\api.php (api.mobile.version)
+Env Dəyişənləri           : MOBILE_IOS_VERSION, MOBILE_ANDROID_VERSION,
+                            MOBILE_IOS_MIN_VERSION, MOBILE_ANDROID_MIN_VERSION,
+                            MOBILE_FORCE_UPDATE, MOBILE_UPDATE_MESSAGE
+
+[5] TEZ-TEZ İSTİFADƏ OLUNAN ƏMRLƏR
+------------------------------------------------------------------------
+# 1. iOS Production Build + Avtomatik App Store / TestFlight göndərmə:
+npx eas-cli build --platform ios --profile production --auto-submit
+
+# 2. Yalnız son iOS build-i App Store Connect-ə göndərmə:
+npx eas-cli submit --platform ios --latest
+
+# 3. Lokal Android AAB Build (Play Console üçün):
+#    (CMake 260-simvol limiti üçün android/app/build.gradle içində
+#     buildStagingDirectory = D:/icxx/app və CMAKE_OBJECT_PATH_MAX=240 aktivdir)
+cd D:\IDRAK_FULL_BACKUP_20261106\IdrakSchoolMobileV2\android
+.\gradlew.bat bundleRelease
+
+# 4. Canlı Mobil İnkişaf (Expo Dev Server):
+cd D:\IDRAK_FULL_BACKUP_20261106\IdrakSchoolMobileV2
+npx expo start -c
+========================================================================

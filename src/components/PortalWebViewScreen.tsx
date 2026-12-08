@@ -301,6 +301,7 @@ export function PortalWebViewScreen({
   }, [listenToDrawerNav, navigateWebTo]);
 
   const lastBackAttemptRef = useRef<{ path: string; ts: number }>({ path: '', ts: 0 });
+  const lastGoBackTsRef = useRef(0);
 
   const handleSmartBack = useCallback(() => {
     const normalizePath = (u: string) =>
@@ -333,9 +334,15 @@ export function PortalWebViewScreen({
       return true;
     }
 
+    // If on Employee create/edit/import -> 1 tap returns cleanly to Employees list
+    if (/^\/(?:panel|gopanel)\/employee\/employees\/(?:store|edit|import)(?:\/.*)?$/i.test(path)) {
+      navigateWebTo(`${PORTAL_BASE_URL}/panel/employee/employees`);
+      return true;
+    }
+
     // Top-level module pages on Home tab -> 1 single tap returns directly to Dashboard (skipping filter/redirect/history loops!)
     const isTopModule =
-      /^\/(?:panel|gopanel)\/(?:meet|employees|employee\/[^/]+|notifications|tickets|profile|clubs-catalog|settings(?:\/[^/]+)?|admins(?:\/[^/]+)?|statistics(?:\/[^/]+)?|hr(?:\/[^/]+)?|finance(?:\/[^/]+)?|parent\/(?:weekly-menu|contracts)|academic\/(?:clubs(?:\/journal)?|notes|teachers\/classes|classes|parallel-lessons|operations\/(?:attendance|assignments|grading(?:\/final)?)|journal|scheduling|schedules|students(?:\/admissions)?|parents|library\/(?:books|loans|book-reservations|categories)|finance\/(?:student-invoices|student-payments)|transitions\/exceptions|graduations|subjects|teachers\/statistics\/[^/]+))$/.test(
+      /^\/(?:panel|gopanel)\/(?:meet|employees|employee\/[^/]+|notifications|tickets|profile|clubs-catalog|parent-requests|medical(?:\/[^/]+)?|ambulatory-requests|exams(?:\/[^/]+)?|curriculum(?:\/[^/]+)?|workload-report|attendances|teqvim|structure\/[^/]+|contracts|employee_documents|document_types|document_templates|field_groups|fields|field_values|file-logs|settings(?:\/[^/]+)?|admins(?:\/[^/]+)?|statistics(?:\/[^/]+)?|hr(?:\/[^/]+)?|finance(?:\/[^/]+)?|admissions(?:\/[^/]+)?|parent\/(?:weekly-menu|contracts|requests)|academic\/(?:clubs(?:\/journal)?|notes|teachers(?:\/classes|\/teachers)?|classes|parallel-lessons|operations\/(?:attendance|assignments|grading(?:\/final)?)|journal|scheduling|schedules|students(?:\/admissions)?|parents|library\/(?:books|loans|book-reservations|categories)|finance\/(?:student-invoices|student-payments)|transitions\/exceptions|graduations|subjects|teachers\/statistics\/[^/]+))$/.test(
         path
       );
 
@@ -358,6 +365,7 @@ export function PortalWebViewScreen({
     lastBackAttemptRef.current = { path, ts: now };
 
     if (canGoBack && webViewRef.current) {
+      lastGoBackTsRef.current = Date.now();
       webViewRef.current.goBack();
       return true;
     }
@@ -444,6 +452,12 @@ export function PortalWebViewScreen({
         if (msg.type === 'LOGIN_PAGE') {
           hidePageMask();
           setNoRoleState(null);
+          // If Back button accidentally popped into historical /login entry while user is still authenticated, bounce to Dashboard instead of showing Login!
+          if (!msg.error && Date.now() - lastGoBackTsRef.current < 3000) {
+            lastGoBackTsRef.current = 0;
+            navigateWebTo(PORTAL_URLS.dashboard);
+            return;
+          }
           if (msg.error) {
             setIsLoginRequired(true);
             setLoginError(String(msg.error));
@@ -512,22 +526,23 @@ export function PortalWebViewScreen({
           }
           if (msg.user && (msg.user.name || msg.user.role)) {
             const realUnread = Math.max(0, Number(msg.user.unreadCount || 0));
-            setUser({
-              name: String(msg.user.name || ''),
-              role: String(msg.user.role || ''),
+            const incomingName = String(msg.user.name || '').trim();
+            const incomingRole = String(msg.user.role || '').trim();
+            setUser((prev) => ({
+              name: incomingName && incomingName.toLowerCase() !== 'xoş gəldiniz' ? incomingName : prev.name,
+              role: incomingRole || prev.role,
               unreadCount: realUnread,
-            });
+            }));
             Notifications.setBadgeCountAsync(realUnread).catch(() => {});
           }
           return;
         }
         if (msg.type === 'BADGE_COUNT') {
           const nextCount = Math.max(0, Number(msg.count || 0));
-          setUser({
-            name: user.name,
-            role: user.role,
+          setUser((prev) => ({
+            ...prev,
             unreadCount: nextCount,
-          });
+          }));
           Notifications.setBadgeCountAsync(nextCount).catch(() => {});
           return;
         }
@@ -591,8 +606,17 @@ export function PortalWebViewScreen({
     (navState: WebViewNavigation) => {
       setCanGoBack(navState.canGoBack);
       if (navState.url && navState.url !== 'about:blank') {
-        liveUrlRef.current = navState.url;
         const path = navState.url.replace(/^https?:\/\/[^/]+/, '').split('?')[0].split('#')[0];
+        // Prevent WebView history Back from ever landing on /login or /auth/login
+        if (
+          Date.now() - lastGoBackTsRef.current < 3000 &&
+          /\/(?:login|auth\/login)(?:\/|$)/i.test(path)
+        ) {
+          lastGoBackTsRef.current = 0;
+          navigateWebTo(PORTAL_URLS.dashboard);
+          return;
+        }
+        liveUrlRef.current = navState.url;
         if (path && path !== 'about:blank') {
           const nextDash = /^\/panel(\/dashboard)?\/?$/.test(path);
           setIsDashboardPage(nextDash);

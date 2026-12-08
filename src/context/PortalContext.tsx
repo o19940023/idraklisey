@@ -41,7 +41,7 @@ interface PortalContextValue {
   menu: DrawerMenuItem[];
   setMenu: (items: DrawerMenuItem[]) => void;
   user: PortalUserInfo;
-  setUser: (u: PortalUserInfo) => void;
+  setUser: React.Dispatch<React.SetStateAction<PortalUserInfo>>;
   selectedChildId: string | null;
   setSelectedChildId: (id: string | null) => void;
   roleOptions: RoleSwitchOption[];

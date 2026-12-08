@@ -89,7 +89,11 @@ export function NativeDashboardHero({
   const weekdayIdx = (now.getDay() + 6) % 7;
   const dateLabel = `${now.getDate()} ${MONTHS_AZ[now.getMonth()]} ${now.getFullYear()}, ${WEEKDAYS_AZ[weekdayIdx]}`;
 
-  const displayName = user.name || 'Xoş gəldiniz';
+  const rawName = (user.name || '').trim();
+  const cleanName = rawName.replace(/^xoş\s+gəldiniz[,!:\s-]*/i, '').trim();
+  const hasRealName = cleanName.length > 0 && cleanName.toLowerCase() !== 'xoş gəldiniz';
+  const greetingText = hasRealName ? `Xoş gəldiniz, ${cleanName}` : 'Xoş gəldiniz';
+  const avatarInitials = hasRealName ? getInitials(cleanName) : 'İL';
   const displayRole = user.role || 'Portal İstifadəçisi';
   const accentColor = getAccentColor(displayRole);
   const canSwitchRoles =
@@ -168,11 +172,11 @@ export function NativeDashboardHero({
             {/* Row 2: Greeting + Name + Clean Role Switcher Button */}
             <View style={styles.compactUserBar}>
               <View style={[styles.compactAvatar, { borderColor: accentColor }]}>
-                <Text style={styles.compactAvatarText}>{getInitials(displayName)}</Text>
+                <Text style={styles.compactAvatarText}>{avatarInitials}</Text>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.compactUserName} numberOfLines={1}>
-                  Xoş gəldiniz, {displayName}
+                  {greetingText}
                 </Text>
                 <Text style={styles.compactUserSub} numberOfLines={1}>
                   {canSwitchRoles ? displayRole : 'İdrak Liseyi Elektron İdarəetmə Mərkəzi'}

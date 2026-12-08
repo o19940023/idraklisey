@@ -7,6 +7,7 @@ import {
   isHrRole,
   isItRole,
   isParentRole,
+  isPsychologistRole,
   isStudentRole,
   isTeacherRole,
   menuContainsUrl,
@@ -21,6 +22,7 @@ export default function AppTabs() {
   const isIt = isItRole(user.role, menu);
   const isFinance = isFinanceRole(user.role, menu);
   const isHr = isHrRole(user.role, menu);
+  const isPsy = isPsychologistRole(user.role, menu);
   const isTeacher = isTeacherRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isStudent = isStudentRole(user.role);
@@ -33,9 +35,13 @@ export default function AppTabs() {
     !isHr &&
     !isIt &&
     !isFinance &&
+    !isPsy &&
     (isTeacher || (menu.length === 0 ? true : menuContainsUrl(menu, '/operations/attendance')));
 
   // Tab 2 (schedule)
+  const psyHasResults = isPsy && menuContainsUrl(menu, '/psicology_results');
+  const psyHasApps = isPsy && menuContainsUrl(menu, '/student_first_time_applications');
+
   const tab2Label = isIt
     ? 'Tiketlər'
     : isFinance
@@ -44,15 +50,21 @@ export default function AppTabs() {
         ? 'İşçilər'
         : isAdmissions
           ? 'Şagirdlər'
-          : 'Cədvəl';
+          : isPsy
+            ? psyHasResults
+              ? 'Nəticələr'
+              : 'İstisnalar'
+            : 'Cədvəl';
   const tab2Sf = (isIt
     ? { default: 'ticket', selected: 'ticket.fill' }
     : isFinance
       ? { default: 'creditcard', selected: 'creditcard.fill' }
       : isHr || isAdmissions
         ? { default: 'person.3', selected: 'person.3.fill' }
-        : { default: 'calendar', selected: 'calendar' }) as { default: any; selected: any };
-  const tab2Md = (isIt ? 'support_agent' : isFinance ? 'payments' : isHr || isAdmissions ? 'groups' : 'calendar_month') as any;
+        : isPsy
+          ? { default: 'heart.text.square', selected: 'heart.text.square.fill' }
+          : { default: 'calendar', selected: 'calendar' }) as { default: any; selected: any };
+  const tab2Md = (isIt ? 'support_agent' : isFinance ? 'payments' : isHr || isAdmissions ? 'groups' : isPsy ? 'psychology' : 'calendar_month') as any;
 
   // Tab 3 (journal)
   const tab3Label = isIt
@@ -63,9 +75,11 @@ export default function AppTabs() {
         ? 'Müqavilələr'
         : isAdmissions
           ? 'Qəbul'
-          : canAccessJournal
-            ? 'Jurnal'
-            : 'Qeydlər';
+          : isPsy
+            ? 'Qeydlər'
+            : canAccessJournal
+              ? 'Jurnal'
+              : 'Qeydlər';
   const tab3Sf = (isIt
     ? { default: 'bell', selected: 'bell.fill' }
     : isFinance
@@ -74,10 +88,12 @@ export default function AppTabs() {
         ? { default: 'doc.text', selected: 'doc.text.fill' }
         : isAdmissions
           ? { default: 'person.badge.plus', selected: 'person.badge.plus' }
-          : canAccessJournal
-            ? { default: 'checklist', selected: 'checklist' }
-            : { default: 'note.text', selected: 'note.text' }) as { default: any; selected: any };
-  const tab3Md = (isIt ? 'notifications' : isFinance ? 'account_balance_wallet' : isHr ? 'description' : isAdmissions ? 'how_to_reg' : canAccessJournal ? 'fact_check' : 'description') as any;
+          : isPsy
+            ? { default: 'note.text', selected: 'note.text' }
+            : canAccessJournal
+              ? { default: 'checklist', selected: 'checklist' }
+              : { default: 'note.text', selected: 'note.text' }) as { default: any; selected: any };
+  const tab3Md = (isIt ? 'notifications' : isFinance ? 'account_balance_wallet' : isHr ? 'description' : isAdmissions ? 'how_to_reg' : isPsy ? 'description' : canAccessJournal ? 'fact_check' : 'description') as any;
 
   // Tab 4 (assignments)
   const tab4Label = isIt
@@ -88,7 +104,11 @@ export default function AppTabs() {
         ? 'Davamiyyət'
         : isAdmissions
           ? 'Valideynlər'
-          : 'Tapşırıqlar';
+          : isPsy
+            ? psyHasApps
+              ? 'Müayinələr'
+              : 'İdrak Meet'
+            : 'Tapşırıqlar';
   const tab4Sf = (isIt
     ? { default: 'person.circle', selected: 'person.circle.fill' }
     : isFinance
@@ -97,8 +117,12 @@ export default function AppTabs() {
         ? { default: 'checklist', selected: 'checklist' }
         : isAdmissions
           ? { default: 'person.2', selected: 'person.2.fill' }
-          : { default: 'doc.text', selected: 'doc.text.fill' }) as { default: any; selected: any };
-  const tab4Md = (isIt ? 'account_circle' : isFinance ? 'account_balance' : isHr ? 'fact_check' : isAdmissions ? 'family_restroom' : 'assignment') as any;
+          : isPsy
+            ? psyHasApps
+              ? { default: 'person.badge.clock', selected: 'person.badge.clock.fill' }
+              : { default: 'video', selected: 'video.fill' }
+            : { default: 'doc.text', selected: 'doc.text.fill' }) as { default: any; selected: any };
+  const tab4Md = (isIt ? 'account_circle' : isFinance ? 'account_balance' : isHr ? 'fact_check' : isAdmissions ? 'family_restroom' : isPsy ? (psyHasApps ? 'assignment_ind' : 'videocam') : 'assignment') as any;
 
   return (
     <NativeTabs

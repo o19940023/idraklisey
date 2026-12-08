@@ -1226,6 +1226,128 @@ export const EMPLOYEES_MOBILE_CSS = `
     border: none !important;
     box-shadow: 0 4px 14px rgba(37, 99, 235, 0.32) !important;
   }
+
+  /* ---------------- MOBILE-ONLY AI ID CARD SCANNER ---------------- */
+  #idrak-id-scanner-card {
+    background: linear-gradient(135deg, #0B1533 0%, #152A63 55%, #1D4ED8 100%) !important;
+    border-radius: 20px !important;
+    padding: 15px 15px 14px 15px !important;
+    margin-bottom: 14px !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 12px 26px rgba(11, 21, 51, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  }
+
+  .idrak-ids-top {
+    display: flex !important;
+    align-items: center !important;
+    gap: 11px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .idrak-ids-ico {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 20px !important;
+    color: #93C5FD !important;
+    flex-shrink: 0 !important;
+  }
+
+  .idrak-ids-title {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: #FFFFFF !important;
+    line-height: 1.25 !important;
+  }
+
+  .idrak-ids-sub {
+    font-size: 11.5px !important;
+    color: #CBD5E1 !important;
+    line-height: 1.35 !important;
+    margin-top: 2px !important;
+  }
+
+  .idrak-ids-btns {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 9px !important;
+  }
+
+  .idrak-ids-btn {
+    border: none !important;
+    border-radius: 13px !important;
+    min-height: 44px !important;
+    padding: 9px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    transition: transform .14s ease !important;
+  }
+
+  .idrak-ids-btn:active {
+    transform: scale(0.97) !important;
+  }
+
+  .idrak-ids-btn.primary {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18) !important;
+  }
+
+  .idrak-ids-btn.secondary {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  }
+
+  .idrak-ids-status {
+    margin-top: 10px !important;
+    border-radius: 12px !important;
+    padding: 9px 11px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    display: none;
+  }
+
+  .idrak-ids-status.loading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #E0F2FE !important;
+  }
+
+  .idrak-ids-status.success {
+    display: block !important;
+    background: rgba(16, 185, 129, 0.2) !important;
+    border: 1px solid rgba(52, 211, 153, 0.45) !important;
+    color: #D1FAE5 !important;
+  }
+
+  .idrak-ids-status.error {
+    display: block !important;
+    background: rgba(239, 68, 68, 0.22) !important;
+    border: 1px solid rgba(252, 165, 165, 0.45) !important;
+    color: #FEE2E2 !important;
+  }
+
+  .idrak-ids-filled-flash {
+    border-color: #10B981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
+    background-color: #F0FDF4 !important;
+    transition: all 0.35s ease !important;
+  }
 `;
 
 export const EMPLOYEES_MOBILE_JS = `
@@ -1275,6 +1397,214 @@ export const EMPLOYEES_MOBILE_JS = `
         var saveParent = saveBtn.closest('.d-flex');
         if (saveParent) saveParent.classList.add('idrak-employee-save-bar');
       }
+
+      // 3. MOBILE-ONLY AI ID CARD SCANNER (Şəxsiyyət Vəsiqəsi Skaneri)
+      if (dataForm && !document.getElementById('idrak-id-scanner-card')) {
+        var scanCard = document.createElement('div');
+        scanCard.id = 'idrak-id-scanner-card';
+        scanCard.innerHTML =
+          '<div class="idrak-ids-top">' +
+            '<div class="idrak-ids-ico"><i class="fas fa-id-card"></i></div>' +
+            '<div>' +
+              '<div class="idrak-ids-title">Şəxsiyyət Vəsiqəsi Skaneri (AI)</div>' +
+              '<div class="idrak-ids-sub">Vəsiqənin şəklini çəkin — Ad, Soyad, Ata adı, Doğum tarixi, Cins, Vətəndaşlıq, Ş.V. Seriya/Nömrə, Tarixlər və FİN avtomatik dolsun.</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="idrak-ids-btns">' +
+            '<button type="button" class="idrak-ids-btn primary" id="idrak-ids-cam-btn"><i class="fas fa-camera"></i> Kamera ilə çək</button>' +
+            '<button type="button" class="idrak-ids-btn secondary" id="idrak-ids-gal-btn"><i class="fas fa-images"></i> Qalereyadan seç</button>' +
+          '</div>' +
+          '<input type="file" id="idrak-ids-cam-input" accept="image/*" capture="environment" style="display:none;" />' +
+          '<input type="file" id="idrak-ids-gal-input" accept="image/*" style="display:none;" />' +
+          '<div class="idrak-ids-status" id="idrak-ids-status"></div>';
+
+        dataForm.insertBefore(scanCard, dataForm.firstChild);
+
+        var camBtn = document.getElementById('idrak-ids-cam-btn');
+        var galBtn = document.getElementById('idrak-ids-gal-btn');
+        var camInp = document.getElementById('idrak-ids-cam-input');
+        var galInp = document.getElementById('idrak-ids-gal-input');
+        var stBox = document.getElementById('idrak-ids-status');
+
+        var setScanStatus = function(mode, html) {
+          if (!stBox) return;
+          stBox.className = 'idrak-ids-status ' + mode;
+          stBox.innerHTML = html;
+        };
+
+        var flashEl = function(el) {
+          if (!el) return;
+          el.classList.add('idrak-ids-filled-flash');
+          setTimeout(function() { el.classList.remove('idrak-ids-filled-flash'); }, 2600);
+        };
+
+        var fillTextField = function(el, val) {
+          if (!el || !val) return false;
+          el.value = val;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          flashEl(el);
+          return true;
+        };
+
+        var fillDateField = function(el, isoVal) {
+          if (!el || !isoVal) return false;
+          if (el._flatpickr && typeof el._flatpickr.setDate === 'function') {
+            el._flatpickr.setDate(isoVal, true, 'Y-m-d');
+          } else {
+            el.value = isoVal;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          flashEl(el);
+          return true;
+        };
+
+        var fillSelectByText = function(sel, targetText) {
+          if (!sel || !targetText) return false;
+          var norm = function(s) {
+            return String(s || '').toLowerCase()
+              .replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/İ/g, 'i')
+              .replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
+              .replace(/ö/g, 'o').replace(/ü/g, 'u').trim();
+          };
+          var tNorm = norm(targetText);
+          var bestOpt = null;
+          for (var i = 0; i < sel.options.length; i++) {
+            var opt = sel.options[i];
+            if (!opt.value) continue;
+            var oNorm = norm(opt.text);
+            if (oNorm === tNorm) { bestOpt = opt; break; }
+            if (!bestOpt && (oNorm.indexOf(tNorm) !== -1 || tNorm.indexOf(oNorm) !== -1)) {
+              bestOpt = opt;
+            }
+          }
+          if (bestOpt) {
+            sel.value = bestOpt.value;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            if (window.jQuery) window.jQuery(sel).trigger('change');
+            flashEl(sel);
+            return true;
+          }
+          return false;
+        };
+
+        var fillGenderRadio = function(gender) {
+          if (!gender) return false;
+          var wrap = dataForm.querySelector('[data-identifier="cinsiyyeti"]');
+          if (!wrap) return false;
+          var radios = wrap.querySelectorAll('input[type="radio"]');
+          for (var i = 0; i < radios.length; i++) {
+            var lbl = wrap.querySelector('label[for="' + radios[i].id + '"]');
+            var txt = (lbl ? lbl.textContent : '').toLowerCase().trim();
+            var isMaleOpt = txt.indexOf('kişi') !== -1 || txt.indexOf('kisi') !== -1 || txt.indexOf('oğlan') !== -1 || txt === 'male';
+            var isFemaleOpt = txt.indexOf('qadın') !== -1 || txt.indexOf('qadin') !== -1 || txt.indexOf('qız') !== -1 || txt === 'female';
+            if ((gender === 'male' && isMaleOpt) || (gender === 'female' && isFemaleOpt)) {
+              radios[i].checked = true;
+              radios[i].dispatchEvent(new Event('change', { bubbles: true }));
+              radios[i].dispatchEvent(new Event('click', { bubbles: true }));
+              return true;
+            }
+          }
+          return false;
+        };
+
+        var compressImageToBase64 = function(file, cb) {
+          var reader = new FileReader();
+          reader.onerror = function() { cb(null); };
+          reader.onload = function(ev) {
+            var img = new Image();
+            img.onerror = function() { cb(ev.target ? ev.target.result : null); };
+            img.onload = function() {
+              try {
+                var maxDim = 1600;
+                var w = img.width || 1200;
+                var h = img.height || 900;
+                if (w > maxDim || h > maxDim) {
+                  var scale = Math.min(maxDim / w, maxDim / h);
+                  w = Math.round(w * scale);
+                  h = Math.round(h * scale);
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                cb(canvas.toDataURL('image/jpeg', 0.88));
+              } catch (e) {
+                cb(ev.target ? ev.target.result : null);
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        };
+
+        var handleIdFile = function(file) {
+          if (!file) return;
+          setScanStatus('loading', '<i class="fas fa-spinner fa-spin"></i> <span>Şəxsiyyət vəsiqəsi AI ilə oxunur, gözləyin...</span>');
+          compressImageToBase64(file, function(b64) {
+            if (!b64) {
+              setScanStatus('error', '<i class="fas fa-exclamation-triangle me-1"></i> Şəkil oxuna bilmədi.');
+              return;
+            }
+            var csrf = document.querySelector('meta[name="csrf-token"]');
+            var token = csrf ? csrf.getAttribute('content') : '';
+            fetch('/panel/employee/employees/scan-id-card', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': token
+              },
+              body: JSON.stringify({ image_base64: b64 })
+            })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+            .then(function(res) {
+              if (!res.ok || !res.data || res.data.status !== 'success' || !res.data.data) {
+                var errMsg = (res.data && res.data.message) || 'Vəsiqə oxunarkən xəta baş verdi.';
+                setScanStatus('error', '<i class="fas fa-exclamation-circle me-1"></i> ' + escHtml(errMsg));
+                return;
+              }
+              var d = res.data.data;
+              var filled = 0;
+              if (fillTextField(document.getElementById('fin_code'), d.fin_code)) filled++;
+              if (fillTextField(dataForm.querySelector('input[data-identifier="soyadi"]'), d.surname)) filled++;
+              if (fillTextField(dataForm.querySelector('input[data-identifier="adi"]'), d.name)) filled++;
+              if (fillTextField(dataForm.querySelector('input[data-identifier="ata-adi"]'), d.father_name)) filled++;
+              if (fillGenderRadio(d.gender)) filled++;
+              if (fillDateField(dataForm.querySelector('input[data-identifier="dogum_tarixi"]'), d.birth_date)) filled++;
+              if (fillSelectByText(dataForm.querySelector('select[data-identifier="vetendasligi"]'), d.citizenship)) filled++;
+              if (fillSelectByText(dataForm.querySelector('select[data-identifier="sv_seriya"]'), d.id_series)) filled++;
+              if (fillTextField(dataForm.querySelector('input[data-identifier="sv_nomresi"]'), d.id_number)) filled++;
+              if (fillDateField(dataForm.querySelector('input[data-identifier="sv_verilme_tarixi"]'), d.issue_date)) filled++;
+              if (fillDateField(dataForm.querySelector('input[data-identifier="sv_etibarliliq_tarixi"]'), d.expiry_date)) filled++;
+
+              var summary = [];
+              if (d.surname || d.name) summary.push(escHtml((d.surname || '') + ' ' + (d.name || '')));
+              if (d.fin_code) summary.push('FİN: ' + escHtml(d.fin_code));
+              if (d.id_series || d.id_number) summary.push(escHtml((d.id_series || '') + ' ' + (d.id_number || '')));
+              setScanStatus('success',
+                '<i class="fas fa-check-circle me-1"></i> <strong>' + filled + ' sahə avtomatik dolduruldu!</strong><br>' +
+                '<span style="opacity:0.92;">' + summary.join(' • ') + '</span>'
+              );
+            })
+            .catch(function() {
+              setScanStatus('error', '<i class="fas fa-wifi me-1"></i> Şəbəkə xətası baş verdi. Yenidən cəhd edin.');
+            });
+          });
+        };
+
+        if (camBtn && camInp) {
+          camBtn.addEventListener('click', function() { camInp.value = ''; camInp.click(); });
+          camInp.addEventListener('change', function() { if (camInp.files && camInp.files[0]) handleIdFile(camInp.files[0]); });
+        }
+        if (galBtn && galInp) {
+          galBtn.addEventListener('click', function() { galInp.value = ''; galInp.click(); });
+          galInp.addEventListener('change', function() { if (galInp.files && galInp.files[0]) handleIdFile(galInp.files[0]); });
+        }
+      }
     }
 
     // =========================================================
@@ -1311,9 +1641,9 @@ export const EMPLOYEES_MOBILE_JS = `
             + '</div>'
             + '</div>'
             + '<div class="iem-top-actions-grid">'
-            +   '<a href="/panel/employees/store" class="iem-btn-add"><i class="fas fa-plus"></i> Yeni Əməkdaş Əlavə Et</a>'
+            +   '<a href="/panel/employee/employees/store" class="iem-btn-add"><i class="fas fa-plus"></i> Yeni Əməkdaş Əlavə Et</a>'
             +   '<div class="iem-secondary-grid">'
-            +     '<a href="/panel/employees/import/form" class="iem-btn-sec"><i class="fas fa-file-import"></i> İdxal Et</a>'
+            +     '<a href="/panel/employee/employees/import" class="iem-btn-sec"><i class="fas fa-file-import"></i> İdxal Et</a>'
             +     '<button type="button" class="iem-btn-neutral" id="iem-btn-export"><i class="fas fa-download"></i> İxrac Et</button>'
             +   '</div>'
             + '</div>';
@@ -1354,7 +1684,7 @@ export const EMPLOYEES_MOBILE_JS = `
               if (realExp) {
                 realExp.click();
               } else {
-                window.open('/panel/employees/export-sample', '_blank');
+                window.open('/panel/employee/employees/export-sample', '_blank');
               }
             });
           }

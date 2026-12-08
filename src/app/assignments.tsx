@@ -6,6 +6,7 @@ import {
   isHrRole,
   isItRole,
   isParentRole,
+  isPsychologistRole,
   menuContainsUrl,
   PORTAL_URLS,
 } from '@/constants/portal';
@@ -17,6 +18,7 @@ export default function AssignmentsScreen() {
   const isFinance = isFinanceRole(user.role, menu);
   const isHr = isHrRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
+  const isPsy = isPsychologistRole(user.role, menu);
   const isParent = isParentRole(user.role);
 
   if (isIt) {
@@ -55,6 +57,17 @@ export default function AssignmentsScreen() {
         key="admissions-parents"
         initialUrl={PORTAL_URLS.parents}
         defaultTitle="Valideynlər"
+      />
+    );
+  }
+
+  if (isPsy) {
+    const hasApps = menuContainsUrl(menu, '/student_first_time_applications');
+    return (
+      <PortalWebViewScreen
+        key="psy-tab4"
+        initialUrl={hasApps ? PORTAL_URLS.psychologyApplications : PORTAL_URLS.meet}
+        defaultTitle={hasApps ? 'İlk Müayinələr' : 'İdrak Meet'}
       />
     );
   }

@@ -32,6 +32,10 @@ export const PORTAL_URLS = {
   roles: `${PORTAL_BASE_URL}/panel/admins/roles`,
   permissions: `${PORTAL_BASE_URL}/panel/admins/permissions`,
   fileLogs: `${PORTAL_BASE_URL}/panel/file-logs`,
+  meet: `${PORTAL_BASE_URL}/panel/meet`,
+  psychologyResults: `${PORTAL_BASE_URL}/panel/psicology/psicology_results`,
+  psychologyApplications: `${PORTAL_BASE_URL}/panel/psicology/student_first_time_applications`,
+  psychologyExceptions: `${PORTAL_BASE_URL}/panel/psicology/transition_exceptions`,
 } as const;
 
 export function menuContainsUrl(items: DrawerMenuItem[], fragment: string): boolean {
@@ -169,8 +173,31 @@ export function isHrRole(role: string, menu: DrawerMenuItem[] = []): boolean {
   return false;
 }
 
+export function isPsychologistRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  const r = (role || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (r && !r.includes('super')) {
+    if (r.includes('psixoloq') || r.includes('psixolog') || r.includes('psycholog')) {
+      return true;
+    }
+    return false;
+  }
+  if (
+    menu.length > 0 &&
+    menuContainsUrl(menu, '/psicology/') &&
+    !menuContainsUrl(menu, '/operations/attendance') &&
+    !menuContainsUrl(menu, '/admins/roles')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function isTeacherRole(role: string, menu: DrawerMenuItem[] = []): boolean {
-  if (isAdmissionsRole(role, menu) || isStudentRole(role) || isParentRole(role) || isHrRole(role, menu) || isItRole(role, menu) || isFinanceRole(role, menu)) {
+  if (isPsychologistRole(role, menu) || isAdmissionsRole(role, menu) || isStudentRole(role) || isParentRole(role) || isHrRole(role, menu) || isItRole(role, menu) || isFinanceRole(role, menu)) {
     return false;
   }
   const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

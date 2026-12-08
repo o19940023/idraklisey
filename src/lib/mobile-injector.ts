@@ -27,10 +27,12 @@ import { NOTES_MOBILE_CSS, NOTES_MOBILE_JS } from '@/lib/modules/notes-mobile';
 import { CLUBS_MOBILE_CSS, CLUBS_MOBILE_JS } from '@/lib/modules/clubs-mobile';
 import { LIBRARY_MOBILE_CSS, LIBRARY_MOBILE_JS } from '@/lib/modules/library-mobile';
 import { PARENT_CONTRACTS_MOBILE_CSS, PARENT_CONTRACTS_MOBILE_JS } from '@/lib/modules/parent-contracts-mobile';
+import { PARENT_REQUESTS_MOBILE_CSS, PARENT_REQUESTS_MOBILE_JS } from '@/lib/modules/parent-requests-mobile';
 import { NOTIFICATIONS_MOBILE_CSS, NOTIFICATIONS_MOBILE_JS } from '@/lib/modules/notifications-mobile';
 import { ADMISSIONS_HOME_MOBILE_CSS, ADMISSIONS_HOME_MOBILE_JS } from '@/lib/modules/admissions-home-mobile';
 import { ADMISSIONS_SPECIALIST_HOME_MOBILE_CSS, ADMISSIONS_SPECIALIST_HOME_MOBILE_JS } from '@/lib/modules/admissions-specialist-home-mobile';
 import { LIBRARY_HOME_MOBILE_CSS, LIBRARY_HOME_MOBILE_JS } from '@/lib/modules/library-home-mobile';
+import { PSYCHOLOGIST_HOME_MOBILE_CSS, PSYCHOLOGIST_HOME_MOBILE_JS } from '@/lib/modules/psychologist-home-mobile';
 import { METOD_HOME_MOBILE_CSS, METOD_HOME_MOBILE_JS } from '@/lib/modules/metod-home-mobile';
 import { NEZARETCI_HOME_MOBILE_CSS, NEZARETCI_HOME_MOBILE_JS } from '@/lib/modules/nezaretci-home-mobile';
 import { HR_HOME_MOBILE_CSS, HR_HOME_MOBILE_JS } from '@/lib/modules/hr-home-mobile';
@@ -2774,6 +2776,7 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: ADMISSIONS_HOME_MOBILE_CSS, js: ADMISSIONS_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: ADMISSIONS_SPECIALIST_HOME_MOBILE_CSS, js: ADMISSIONS_SPECIALIST_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: LIBRARY_HOME_MOBILE_CSS, js: LIBRARY_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: PSYCHOLOGIST_HOME_MOBILE_CSS, js: PSYCHOLOGIST_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: METOD_HOME_MOBILE_CSS, js: METOD_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: NEZARETCI_HOME_MOBILE_CSS, js: NEZARETCI_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: HR_HOME_MOBILE_CSS, js: HR_HOME_MOBILE_JS },
@@ -2789,7 +2792,8 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/bank-accounts'), css: BANK_ACCOUNTS_MOBILE_CSS, js: BANK_ACCOUNTS_MOBILE_JS },
   { match: (p) => p.includes('/tuition-fees'), css: TUITION_FEES_MOBILE_CSS, js: TUITION_FEES_MOBILE_JS },
   { match: (p) => p.includes('/academic-years') || (p.includes('/foundations/subjects') && !p.includes('/categories')), css: ACADEMIC_FOUNDATIONS_MOBILE_CSS, js: ACADEMIC_FOUNDATIONS_MOBILE_JS },
-  { match: (p) => p.includes('/contract') || p.includes('/finance') || p.includes('/parent'), css: PARENT_CONTRACTS_MOBILE_CSS, js: PARENT_CONTRACTS_MOBILE_JS },
+  { match: (p) => p.includes('/parent/requests') || p.includes('/parent-requests'), css: PARENT_REQUESTS_MOBILE_CSS, js: PARENT_REQUESTS_MOBILE_JS },
+  { match: (p) => (p.includes('/contract') || p.includes('/finance') || p.includes('/parent')) && !p.includes('/parent/requests') && !p.includes('/parent-requests'), css: PARENT_CONTRACTS_MOBILE_CSS, js: PARENT_CONTRACTS_MOBILE_JS },
   { match: (p) => p.includes('/employees') || p.includes('/hr/'), css: EMPLOYEES_MOBILE_CSS, js: EMPLOYEES_MOBILE_JS },
   { match: (p) => p.includes('/transition'), css: TRANSITIONS_MOBILE_CSS, js: TRANSITIONS_MOBILE_JS },
   { match: (p) => p.includes('/graduation'), css: GRADUATIONS_MOBILE_CSS, js: GRADUATIONS_MOBILE_JS },
@@ -3041,6 +3045,7 @@ export function buildHomeHubScript(currentUrl?: string): string {
         ${FINANCE_HOME_MOBILE_JS}
         ${ADMISSIONS_SPECIALIST_HOME_MOBILE_JS}
         ${LIBRARY_HOME_MOBILE_JS}
+        ${PSYCHOLOGIST_HOME_MOBILE_JS}
         ${METOD_HOME_MOBILE_JS}
         ${NEZARETCI_HOME_MOBILE_JS}
       } catch (e) {}

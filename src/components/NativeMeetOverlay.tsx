@@ -4,6 +4,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
+  NativeModules,
   Platform,
   ScrollView,
   Share,
@@ -22,18 +23,37 @@ try {
 } catch {
   ScreenOrientation = null;
 }
-import {
-  AudioSession,
-  LiveKitRoom,
-  registerGlobals,
-  useDataChannel,
-  useLocalParticipant,
-  useParticipants,
-  useTracks,
-  VideoTrack,
-  isTrackReference,
-} from '@livekit/react-native';
-import { startIOSPIP } from '@livekit/react-native-webrtc';
+type LiveKitMod = typeof import('@livekit/react-native');
+type LiveKitWebRTCMod = typeof import('@livekit/react-native-webrtc');
+
+let LiveKitModule: LiveKitMod | null = null;
+let LiveKitWebRTCModule: LiveKitWebRTCMod | null = null;
+if (NativeModules.WebRTCModule) {
+  try {
+    LiveKitModule = require('@livekit/react-native');
+    LiveKitWebRTCModule = require('@livekit/react-native-webrtc');
+  } catch {
+    LiveKitModule = null;
+    LiveKitWebRTCModule = null;
+  }
+}
+
+const noopAudioSession = {
+  startAudioSession: async () => {},
+  stopAudioSession: async () => {},
+  configureAudio: async () => {},
+} as unknown as LiveKitMod['AudioSession'];
+
+const AudioSession: LiveKitMod['AudioSession'] = LiveKitModule?.AudioSession ?? noopAudioSession;
+const LiveKitRoom: LiveKitMod['LiveKitRoom'] = (LiveKitModule?.LiveKitRoom ?? (() => null)) as LiveKitMod['LiveKitRoom'];
+const registerGlobals = LiveKitModule?.registerGlobals;
+const useDataChannel: LiveKitMod['useDataChannel'] = (LiveKitModule?.useDataChannel ?? (() => ({ send: async () => {}, message: undefined, isSending: false }))) as LiveKitMod['useDataChannel'];
+const useLocalParticipant: LiveKitMod['useLocalParticipant'] = (LiveKitModule?.useLocalParticipant ?? (() => ({ localParticipant: null, isMicrophoneEnabled: false, isCameraEnabled: false }))) as unknown as LiveKitMod['useLocalParticipant'];
+const useParticipants: LiveKitMod['useParticipants'] = (LiveKitModule?.useParticipants ?? (() => [])) as LiveKitMod['useParticipants'];
+const useTracks: LiveKitMod['useTracks'] = (LiveKitModule?.useTracks ?? (() => [])) as LiveKitMod['useTracks'];
+const VideoTrack: LiveKitMod['VideoTrack'] = (LiveKitModule?.VideoTrack ?? (() => null)) as LiveKitMod['VideoTrack'];
+const isTrackReference: LiveKitMod['isTrackReference'] = (LiveKitModule?.isTrackReference ?? (() => false)) as LiveKitMod['isTrackReference'];
+const startIOSPIP: LiveKitWebRTCMod['startIOSPIP'] = (LiveKitWebRTCModule?.startIOSPIP ?? (() => {})) as LiveKitWebRTCMod['startIOSPIP'];
 import { Track } from 'livekit-client';
 import { PORTAL_BASE_URL } from '@/constants/portal';
 import { NativeMeetSession, usePortal } from '@/context/PortalContext';
@@ -41,7 +61,7 @@ import { isChatMessageBlocked } from '@/lib/chatFilter';
 
 let globalsRegistered = false;
 function ensureLiveKitGlobals() {
-  if (!globalsRegistered) {
+  if (!globalsRegistered && registerGlobals) {
     try {
       registerGlobals();
       globalsRegistered = true;
