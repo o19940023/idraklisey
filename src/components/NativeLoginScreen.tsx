@@ -35,6 +35,7 @@ export function NativeLoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [enableBiometric, setEnableBiometric] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<'login' | 'password' | null>(null);
 
   const isSubmitting = !!pendingLoginSubmission;
   const useGlass = Platform.OS === 'ios' && isLiquidGlassAvailable();
@@ -114,10 +115,14 @@ export function NativeLoginScreen() {
           </View>
         )}
       </View>
-      <View style={styles.inputWrap}>
-        <Ionicons name="person-outline" size={18} color="#2563EB" />
+      <View style={[styles.inputWrap, focusedField === 'login' && styles.inputWrapFocused]}>
+        <View style={[styles.inputIconBox, focusedField === 'login' && styles.inputIconBoxFocused]}>
+          <Ionicons name="person-outline" size={17} color={focusedField === 'login' ? '#FFFFFF' : '#2563EB'} />
+        </View>
         <TextInput
           value={loginValue}
+          onFocus={() => setFocusedField('login')}
+          onBlur={() => setFocusedField(null)}
           onChangeText={(t) => {
             setLoginValue(t);
             if (localError) setLocalError(null);
@@ -130,18 +135,22 @@ export function NativeLoginScreen() {
           style={styles.input}
         />
         {loginValue.length > 0 && (
-          <TouchableOpacity onPress={() => setLoginValue('')}>
-            <Ionicons name="close-circle" size={17} color="#94A3B8" />
+          <TouchableOpacity onPress={() => setLoginValue('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close-circle" size={18} color="#94A3B8" />
           </TouchableOpacity>
         )}
       </View>
 
       {/* Password Field */}
       <Text style={[styles.label, useGlass && { color: '#E2E8F0' }]}>Şifrə</Text>
-      <View style={styles.inputWrap}>
-        <Ionicons name="lock-closed-outline" size={18} color="#2563EB" />
+      <View style={[styles.inputWrap, focusedField === 'password' && styles.inputWrapFocused]}>
+        <View style={[styles.inputIconBox, focusedField === 'password' && styles.inputIconBoxFocused]}>
+          <Ionicons name="lock-closed-outline" size={17} color={focusedField === 'password' ? '#FFFFFF' : '#2563EB'} />
+        </View>
         <TextInput
           value={password}
+          onFocus={() => setFocusedField('password')}
+          onBlur={() => setFocusedField(null)}
           onChangeText={(t) => {
             setPassword(t);
             if (localError) setLocalError(null);
@@ -153,7 +162,7 @@ export function NativeLoginScreen() {
           style={styles.input}
           onSubmitEditing={handleSubmit}
         />
-        <TouchableOpacity onPress={() => setShowPassword((v) => !v)}>
+        <TouchableOpacity onPress={() => setShowPassword((v) => !v)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons
             name={showPassword ? 'eye-off-outline' : 'eye-outline'}
             size={20}
@@ -235,6 +244,8 @@ export function NativeLoginScreen() {
         resizeMode="cover"
       />
       <View style={styles.bgScrim} />
+      <View style={styles.glowOrbTop} pointerEvents="none" />
+      <View style={styles.glowOrbBottom} pointerEvents="none" />
 
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView
@@ -246,15 +257,18 @@ export function NativeLoginScreen() {
             showsVerticalScrollIndicator={false}>
             {/* Top Brand Identity */}
             <View style={styles.brandHeader}>
-              <Image
-                source={require('../../assets/images/idrak-logo.png')}
-                style={styles.logo}
-                resizeMode="contain"
-              />
+              <View style={styles.logoCrest}>
+                <Image
+                  source={require('../../assets/images/idrak-logo.png')}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+              </View>
               <Text style={styles.brandTitle}>İDRAK LİSEYİ</Text>
               <Text style={styles.brandTagline}>BİLİK VƏ ŞƏXSİYYƏT MƏKTƏBİ</Text>
               <View style={styles.portalPill}>
-                <Text style={styles.portalPillText}>BEYNƏLXALQ TƏHSİL PORTALI</Text>
+                <View style={styles.liveGreenDot} />
+                <Text style={styles.portalPillText}>VAHİD ELEKTRON TƏHSİL PORTALI</Text>
               </View>
             </View>
 
@@ -310,7 +324,25 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(6, 15, 39, 0.84)',
+    backgroundColor: 'rgba(5, 11, 29, 0.80)',
+  },
+  glowOrbTop: {
+    position: 'absolute',
+    top: -110,
+    right: -90,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(37, 99, 235, 0.28)',
+  },
+  glowOrbBottom: {
+    position: 'absolute',
+    bottom: -100,
+    left: -90,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
   },
   safe: {
     flex: 1,
@@ -326,40 +358,64 @@ const styles = StyleSheet.create({
   },
   brandHeader: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 22,
+  },
+  logoCrest: {
+    width: 78,
+    height: 78,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+    borderWidth: 2,
+    borderColor: 'rgba(251, 191, 36, 0.55)',
+    shadowColor: '#2563EB',
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
   },
   logo: {
-    width: 62,
-    height: 62,
-    marginBottom: 12,
+    width: 56,
+    height: 56,
   },
   brandTitle: {
     color: '#FFFFFF',
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '900',
-    letterSpacing: 1.8,
+    letterSpacing: 2.2,
   },
   brandTagline: {
-    color: '#FBBF24',
+    color: '#FCD34D',
     fontSize: 10.5,
     fontWeight: '800',
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     marginTop: 5,
   },
   portalPill: {
     marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: 'rgba(251, 191, 36, 0.08)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.35)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  liveGreenDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#34D399',
   },
   portalPillText: {
-    color: '#FCD34D',
+    color: '#E2E8F0',
     fontSize: 10.5,
     fontWeight: '800',
-    letterSpacing: 1.1,
+    letterSpacing: 1.0,
   },
   whiteCard: {
     backgroundColor: '#FFFFFF',
@@ -433,14 +489,34 @@ const styles = StyleSheet.create({
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 15,
-    borderWidth: 1,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    borderWidth: 1.5,
     borderColor: '#E2E8F0',
-    paddingHorizontal: 13,
-    height: 50,
+    paddingHorizontal: 10,
+    height: 54,
     gap: 10,
     marginBottom: 15,
+  },
+  inputWrapFocused: {
+    borderColor: '#2563EB',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#2563EB',
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  inputIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputIconBoxFocused: {
+    backgroundColor: '#2563EB',
   },
   input: {
     flex: 1,

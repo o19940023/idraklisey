@@ -33,6 +33,7 @@ import { ADMISSIONS_HOME_MOBILE_CSS, ADMISSIONS_HOME_MOBILE_JS } from '@/lib/mod
 import { ADMISSIONS_SPECIALIST_HOME_MOBILE_CSS, ADMISSIONS_SPECIALIST_HOME_MOBILE_JS } from '@/lib/modules/admissions-specialist-home-mobile';
 import { LIBRARY_HOME_MOBILE_CSS, LIBRARY_HOME_MOBILE_JS } from '@/lib/modules/library-home-mobile';
 import { PSYCHOLOGIST_HOME_MOBILE_CSS, PSYCHOLOGIST_HOME_MOBILE_JS } from '@/lib/modules/psychologist-home-mobile';
+import { EXTRA_ROLES_HOME_MOBILE_CSS, EXTRA_ROLES_HOME_MOBILE_JS } from '@/lib/modules/extra-roles-home-mobile';
 import { METOD_HOME_MOBILE_CSS, METOD_HOME_MOBILE_JS } from '@/lib/modules/metod-home-mobile';
 import { NEZARETCI_HOME_MOBILE_CSS, NEZARETCI_HOME_MOBILE_JS } from '@/lib/modules/nezaretci-home-mobile';
 import { HR_HOME_MOBILE_CSS, HR_HOME_MOBILE_JS } from '@/lib/modules/hr-home-mobile';
@@ -2786,6 +2787,7 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: DIREKTOR_HOME_MOBILE_CSS, js: DIREKTOR_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: FINANCE_HOME_MOBILE_CSS, js: FINANCE_HOME_MOBILE_JS },
   { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: IT_HOME_MOBILE_CSS, js: IT_HOME_MOBILE_JS },
+  { match: (p) => p === '/panel' || p === '/panel/' || p.includes('/dashboard') || p === '/', css: EXTRA_ROLES_HOME_MOBILE_CSS, js: EXTRA_ROLES_HOME_MOBILE_JS },
   { match: (p) => p.includes('/academic/parents'), css: PARENTS_MOBILE_CSS, js: PARENTS_MOBILE_JS },
   { match: (p) => p.includes('/finance') || p.includes('/invoice') || p.includes('/payment') || p.includes('/contract'), css: FINANCE_MOBILE_CSS, js: FINANCE_MOBILE_JS },
   { match: (p) => p.includes('/general-ledger'), css: GENERAL_LEDGER_MOBILE_CSS, js: GENERAL_LEDGER_MOBILE_JS },

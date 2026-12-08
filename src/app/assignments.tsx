@@ -2,11 +2,16 @@ import React from 'react';
 import { PortalWebViewScreen } from '@/components/PortalWebViewScreen';
 import {
   isAdmissionsRole,
+  isCoordinatorRole,
+  isEconomicAdvisorRole,
   isFinanceRole,
   isHrRole,
   isItRole,
+  isNurseRole,
   isParentRole,
   isPsychologistRole,
+  isQualityRole,
+  isYouthRole,
   menuContainsUrl,
   PORTAL_URLS,
 } from '@/constants/portal';
@@ -19,7 +24,22 @@ export default function AssignmentsScreen() {
   const isHr = isHrRole(user.role, menu);
   const isAdmissions = isAdmissionsRole(user.role, menu);
   const isPsy = isPsychologistRole(user.role, menu);
+  const isNurse = isNurseRole(user.role, menu);
+  const isQuality = isQualityRole(user.role);
+  const isYouth = isYouthRole(user.role);
+  const isCoord = isCoordinatorRole(user.role);
+  const isEcon = isEconomicAdvisorRole(user.role);
   const isParent = isParentRole(user.role);
+
+  if (isNurse) {
+    return <PortalWebViewScreen key="nurse-excuses" initialUrl={PORTAL_URLS.medicalExcuses} defaultTitle="Tibbi Arayışlar" />;
+  }
+  if (isQuality || isYouth || isCoord) {
+    return <PortalWebViewScreen key="qyc-schedule" initialUrl={PORTAL_URLS.schedule} defaultTitle="Dərs Cədvəli" />;
+  }
+  if (isEcon) {
+    return <PortalWebViewScreen key="econ-requests" initialUrl={PORTAL_URLS.parentRequestsStaff} defaultTitle="Valideyn Müraciətləri" />;
+  }
 
   if (isIt) {
     return (

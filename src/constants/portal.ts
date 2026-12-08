@@ -36,6 +36,14 @@ export const PORTAL_URLS = {
   psychologyResults: `${PORTAL_BASE_URL}/panel/psicology/psicology_results`,
   psychologyApplications: `${PORTAL_BASE_URL}/panel/psicology/student_first_time_applications`,
   psychologyExceptions: `${PORTAL_BASE_URL}/panel/psicology/transition_exceptions`,
+  medicalAmbulatory: `${PORTAL_BASE_URL}/panel/medical/ambulatory_journals`,
+  medicalResults: `${PORTAL_BASE_URL}/panel/medical/medical_results`,
+  medicalExcuses: `${PORTAL_BASE_URL}/panel/medical/excuses`,
+  exams: `${PORTAL_BASE_URL}/panel/exams/exams`,
+  examResults: `${PORTAL_BASE_URL}/panel/exams/results`,
+  academicClubs: `${PORTAL_BASE_URL}/panel/academic/clubs`,
+  academicClasses: `${PORTAL_BASE_URL}/panel/academic/classes`,
+  parentRequestsStaff: `${PORTAL_BASE_URL}/panel/parent-requests`,
 } as const;
 
 export function menuContainsUrl(items: DrawerMenuItem[], fragment: string): boolean {
@@ -196,8 +204,50 @@ export function isPsychologistRole(role: string, menu: DrawerMenuItem[] = []): b
   return false;
 }
 
+export function isNurseRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (r && !r.includes('super')) {
+    if (r.includes('tibb') || r.includes('hekim') || r.includes('nurse')) return true;
+    return false;
+  }
+  return menu.length > 0 && menuContainsUrl(menu, '/medical/ambulatory_journals') && !menuContainsUrl(menu, '/admins/roles');
+}
+
+export function isQualityRole(role: string): boolean {
+  const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return !!r && !r.includes('super') && (r.includes('keyfiyyet') || r.includes('keyfiyyət'));
+}
+
+export function isYouthRole(role: string): boolean {
+  const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return !!r && !r.includes('super') && (r.includes('usaq birliy') || r.includes('uşaq birliy'));
+}
+
+export function isCoordinatorRole(role: string): boolean {
+  const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return !!r && !r.includes('super') && r.includes('koordinator');
+}
+
+export function isEconomicAdvisorRole(role: string): boolean {
+  const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return !!r && !r.includes('super') && r.includes('iqtisadi') && (r.includes('meslehet') || r.includes('məsləhət'));
+}
+
 export function isTeacherRole(role: string, menu: DrawerMenuItem[] = []): boolean {
-  if (isPsychologistRole(role, menu) || isAdmissionsRole(role, menu) || isStudentRole(role) || isParentRole(role) || isHrRole(role, menu) || isItRole(role, menu) || isFinanceRole(role, menu)) {
+  if (
+    isNurseRole(role, menu) ||
+    isQualityRole(role) ||
+    isYouthRole(role) ||
+    isCoordinatorRole(role) ||
+    isEconomicAdvisorRole(role) ||
+    isPsychologistRole(role, menu) ||
+    isAdmissionsRole(role, menu) ||
+    isStudentRole(role) ||
+    isParentRole(role) ||
+    isHrRole(role, menu) ||
+    isItRole(role, menu) ||
+    isFinanceRole(role, menu)
+  ) {
     return false;
   }
   const r = (role || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
