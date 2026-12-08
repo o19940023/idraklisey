@@ -445,9 +445,23 @@ export const IT_HOME_MOBILE_JS = `
     initAttempts++;
     try {
       if (document.getElementById('idrak-it-home')) return true;
+      if (
+        document.body.classList.contains('idrak-erh-active') ||
+        document.getElementById('idrak-erh-root') ||
+        document.getElementById('idrak-psy-home') ||
+        document.getElementById('idrak-hr-home-row') ||
+        document.getElementById('idrak-dir-home-row')
+      ) return true;
 
       var norm = function(s) {
-        var str = String(s || '').trim().toLowerCase();
+        var str = String(s || '').trim().toLowerCase()
+          .replace(/ə/g, 'e')
+          .replace(/ı/g, 'i')
+          .replace(/ş/g, 's')
+          .replace(/ç/g, 'c')
+          .replace(/ğ/g, 'g')
+          .replace(/ö/g, 'o')
+          .replace(/ü/g, 'u');
         if (typeof str.normalize === 'function') {
           str = str.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
         }
@@ -455,7 +469,7 @@ export const IT_HOME_MOBILE_JS = `
       };
 
       // 1. Gather all potential role sources
-      var roleEl = document.querySelector('#page-header-user-dropdown small, .vertical-menu small, .user-name-text small');
+      var roleEl = document.querySelector('#page-topbar .badge, .dropdown-menu .badge, #page-header-user-dropdown small, .vertical-menu small, .user-name-text small');
       var breadcrumbEl = document.querySelector('.breadcrumb-item.active, .page-title-right');
       var bodyText = document.body ? String(document.body.textContent || '').slice(0, 6000) : '';
 
@@ -488,11 +502,14 @@ export const IT_HOME_MOBILE_JS = `
         roleTxt.indexOf('texnik') !== -1
       );
 
-      // 2. Menu Link Capabilities Check (The most reliable detection)
+      // 2. Menu Link Capabilities Check (fallback only when no specific role matched)
       var hasTicketsLink = !!document.querySelector('a[href*="/tickets"]');
       var hasJournalLink = !!document.querySelector('a[href*="/operations/attendance"]');
       var hasHrLink = !!document.querySelector('a[href*="/employee/employees"], a[href*="/structure/"]');
       var hasAdmissionsLink = !!document.querySelector('a[href*="/academic/students/admissions"]');
+      var hasExamsLink = !!document.querySelector('a[href*="/exams/"]');
+      var hasMedicalLink = !!document.querySelector('a[href*="/medical/"]');
+      var hasPsyLink = !!document.querySelector('a[href*="/psicology/"]');
 
       var isExcluded = (
         roleTxt.indexOf('super') !== -1 ||
@@ -503,17 +520,34 @@ export const IT_HOME_MOBILE_JS = `
         roleTxt.indexOf('valideyn') !== -1 ||
         roleTxt.indexOf('parent') !== -1 ||
         roleTxt.indexOf('sagird') !== -1 ||
-        roleTxt.indexOf('student') !== -1
+        roleTxt.indexOf('student') !== -1 ||
+        roleTxt.indexOf('psixoloq') !== -1 ||
+        roleTxt.indexOf('psixolog') !== -1 ||
+        roleTxt.indexOf('tibb') !== -1 ||
+        roleTxt.indexOf('hekim') !== -1 ||
+        roleTxt.indexOf('keyfiyyet') !== -1 ||
+        roleTxt.indexOf('akademik') !== -1 ||
+        roleTxt.indexOf('usaq birliy') !== -1 ||
+        roleTxt.indexOf('koordinator') !== -1 ||
+        roleTxt.indexOf('sinif r') !== -1 ||
+        roleTxt.indexOf('iqtisadi') !== -1 ||
+        roleTxt.indexOf('meslehet') !== -1 ||
+        roleTxt.indexOf('direktor') !== -1 ||
+        roleTxt.indexOf('muavin') !== -1 ||
+        roleTxt.indexOf('kitabxana') !== -1 ||
+        roleTxt.indexOf('metod') !== -1 ||
+        roleTxt.indexOf('nezaretci') !== -1 ||
+        roleTxt.indexOf('xezinedar') !== -1 ||
+        roleTxt.indexOf('muhasib') !== -1
       );
 
       // Check if body mentions İnnovativ Təhsil Texnologiyaları
       var bodyHasIt = (
         norm(bodyText).indexOf('innovativ tehsil') !== -1 ||
-        norm(bodyText).indexOf('ittd') !== -1 ||
-        norm(bodyText).indexOf('texniki destek') !== -1
+        norm(bodyText).indexOf('ittd') !== -1
       );
 
-      var isItUser = (isItRole || (hasTicketsLink && !hasJournalLink && !hasHrLink && !hasAdmissionsLink) || bodyHasIt) && !isExcluded;
+      var isItUser = (isItRole || (!roleTxt && hasTicketsLink && !hasJournalLink && !hasHrLink && !hasAdmissionsLink && !hasExamsLink && !hasMedicalLink && !hasPsyLink) || bodyHasIt) && !isExcluded;
 
       if (!isItUser) return false;
 

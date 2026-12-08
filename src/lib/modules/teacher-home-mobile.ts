@@ -479,11 +479,19 @@ export const TEACHER_HOME_MOBILE_JS = `
     attempts++;
     try {
       if (document.getElementById('idrak-teacher-home')) return true;
+      if (
+        document.body.classList.contains('idrak-erh-active') ||
+        document.getElementById('idrak-erh-root') ||
+        document.getElementById('idrak-psy-home') ||
+        document.getElementById('idrak-hr-home-row') ||
+        document.getElementById('idrak-it-home-row') ||
+        document.getElementById('idrak-dir-home-row')
+      ) return true;
 
       var dash = document.querySelector('.dashboard-page') || document.querySelector('.page-content');
       if (!dash) return false;
 
-      var roleEl = document.querySelector('#page-header-user-dropdown small, .vertical-menu small, .user-name-text small');
+      var roleEl = document.querySelector('#page-topbar .badge, .dropdown-menu .badge, #page-header-user-dropdown small, .vertical-menu small, .user-name-text small');
       var breadcrumbEl = document.querySelector('.breadcrumb-item.active, .page-title-right');
       var roleTxt = (window.__IDRAK_USER_ROLE || (roleEl ? roleEl.textContent : '') || (breadcrumbEl ? breadcrumbEl.textContent : '') || '').trim().toLowerCase();
       if (!roleTxt && window.IDRAK_USER && window.IDRAK_USER.role) {
@@ -509,9 +517,16 @@ export const TEACHER_HOME_MOBILE_JS = `
       hasTeacherWidget = (hasAttendanceLink && hasScheduleLink && !hasEmpLink) || hasHeading;
     } catch (we) {}
 
-    // Strict exclusion of other distinct roles
-    var roleNorm = roleTxt;
-    try { roleNorm = roleTxt.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); } catch (ne) {}
+    // Strict exclusion of other distinct roles (fold Azerbaijani ə/ı/ş/ç/ğ/ö/ü)
+    var roleNorm = roleTxt
+      .replace(/ə/g, 'e')
+      .replace(/ı/g, 'i')
+      .replace(/ş/g, 's')
+      .replace(/ç/g, 'c')
+      .replace(/ğ/g, 'g')
+      .replace(/ö/g, 'o')
+      .replace(/ü/g, 'u');
+    try { roleNorm = roleNorm.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); } catch (ne) {}
     var isExcluded = (
       roleNorm.indexOf('innovativ') !== -1 ||
       roleNorm.indexOf('texnologiya') !== -1 ||
@@ -524,25 +539,29 @@ export const TEACHER_HOME_MOBILE_JS = `
       roleNorm.indexOf('direktor') !== -1 ||
       roleNorm.indexOf('director') !== -1 ||
       roleNorm.indexOf('xezinedar') !== -1 ||
-      roleNorm.indexOf('xəzinədar') !== -1 ||
       roleNorm.indexOf('muhasib') !== -1 ||
-      roleNorm.indexOf('mühasib') !== -1 ||
       roleNorm.indexOf('kassir') !== -1 ||
       roleNorm.indexOf('kitabxana') !== -1 ||
       roleNorm.indexOf('metodbirlesme') !== -1 ||
-      roleTxt.indexOf('metodbirləşmə') !== -1 ||
       roleNorm.indexOf('nezaretci') !== -1 ||
-      roleTxt.indexOf('nəzarətçi') !== -1 ||
-      roleTxt.indexOf('super') !== -1 ||
-      roleTxt.indexOf('hr') !== -1 ||
-      roleTxt.indexOf('insan resurs') !== -1 ||
-      roleTxt.indexOf('qəbul') !== -1 ||
-      roleTxt.indexOf('qebul') !== -1 ||
-      roleTxt.indexOf('valideyn') !== -1 ||
-      roleTxt.indexOf('parent') !== -1 ||
-      roleTxt.indexOf('şagird') !== -1 ||
-      roleTxt.indexOf('sagird') !== -1 ||
-      roleTxt.indexOf('student') !== -1
+      roleNorm.indexOf('super') !== -1 ||
+      roleNorm.indexOf('hr') !== -1 ||
+      roleNorm.indexOf('insan resurs') !== -1 ||
+      roleNorm.indexOf('qebul') !== -1 ||
+      roleNorm.indexOf('valideyn') !== -1 ||
+      roleNorm.indexOf('parent') !== -1 ||
+      roleNorm.indexOf('sagird') !== -1 ||
+      roleNorm.indexOf('student') !== -1 ||
+      roleNorm.indexOf('psixoloq') !== -1 ||
+      roleNorm.indexOf('psixolog') !== -1 ||
+      roleNorm.indexOf('psycholog') !== -1 ||
+      roleNorm.indexOf('tibb') !== -1 ||
+      roleNorm.indexOf('keyfiyyet') !== -1 ||
+      roleNorm.indexOf('departament') !== -1 ||
+      roleNorm.indexOf('usaq birliy') !== -1 ||
+      roleNorm.indexOf('koordinator') !== -1 ||
+      roleNorm.indexOf('iqtisadi') !== -1 ||
+      roleNorm.indexOf('meslehetci') !== -1
     );
 
     if ((!isTeacherRole && !hasTeacherWidget) || isExcluded) return false;

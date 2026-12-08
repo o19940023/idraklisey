@@ -30,7 +30,7 @@ export const EXAMS_MOBILE_CSS = `
 
   html.idrak-exams-route .page-content > .container-fluid,
   body.idrak-exams-mobile .page-content > .container-fluid {
-    padding: 0 12px 104px 12px !important;
+    padding: 0 12px var(--idrak-page-bottom, 128px) 12px !important;
     margin: 0 !important;
   }
 
@@ -524,11 +524,12 @@ export const EXAMS_MOBILE_CSS = `
   }
   #idrak-ex-sheet {
     width: 100% !important;
-    max-height: 86vh !important;
+    max-height: 88vh !important;
     overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
     background: #FFFFFF !important;
     border-radius: 26px 26px 0 0 !important;
-    padding: 10px 16px 26px 16px !important;
+    padding: 10px 16px var(--idrak-tab-clearance, 118px) 16px !important;
     box-shadow: 0 -14px 40px rgba(8, 16, 40, 0.25) !important;
     display: flex !important;
     flex-direction: column !important;
@@ -598,7 +599,7 @@ export const EXAMS_MOBILE_CSS = `
   body.idrak-exams-mobile .modal .modal-footer {
     background: #FFFFFF !important;
     border-top: 1px solid #E2E8F0 !important;
-    padding: 12px 16px !important;
+    padding: 12px 16px var(--idrak-tab-clearance, 118px) 16px !important;
   }
 `;
 

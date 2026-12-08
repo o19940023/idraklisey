@@ -28,6 +28,7 @@ import { CLUBS_MOBILE_CSS, CLUBS_MOBILE_JS } from '@/lib/modules/clubs-mobile';
 import { LIBRARY_MOBILE_CSS, LIBRARY_MOBILE_JS } from '@/lib/modules/library-mobile';
 import { PARENT_CONTRACTS_MOBILE_CSS, PARENT_CONTRACTS_MOBILE_JS } from '@/lib/modules/parent-contracts-mobile';
 import { PARENT_REQUESTS_MOBILE_CSS, PARENT_REQUESTS_MOBILE_JS } from '@/lib/modules/parent-requests-mobile';
+import { PSYCHOLOGY_MOBILE_CSS, PSYCHOLOGY_MOBILE_JS } from '@/lib/modules/psychology-mobile';
 import { NOTIFICATIONS_MOBILE_CSS, NOTIFICATIONS_MOBILE_JS } from '@/lib/modules/notifications-mobile';
 import { ADMISSIONS_HOME_MOBILE_CSS, ADMISSIONS_HOME_MOBILE_JS } from '@/lib/modules/admissions-home-mobile';
 import { ADMISSIONS_SPECIALIST_HOME_MOBILE_CSS, ADMISSIONS_SPECIALIST_HOME_MOBILE_JS } from '@/lib/modules/admissions-specialist-home-mobile';
@@ -2794,6 +2795,7 @@ const MOBILE_MODULE_BUNDLES: MobileModuleBundle[] = [
   { match: (p) => p.includes('/bank-accounts'), css: BANK_ACCOUNTS_MOBILE_CSS, js: BANK_ACCOUNTS_MOBILE_JS },
   { match: (p) => p.includes('/tuition-fees'), css: TUITION_FEES_MOBILE_CSS, js: TUITION_FEES_MOBILE_JS },
   { match: (p) => p.includes('/academic-years') || (p.includes('/foundations/subjects') && !p.includes('/categories')), css: ACADEMIC_FOUNDATIONS_MOBILE_CSS, js: ACADEMIC_FOUNDATIONS_MOBILE_JS },
+  { match: (p) => p.includes('/psicology/'), css: PSYCHOLOGY_MOBILE_CSS, js: PSYCHOLOGY_MOBILE_JS },
   { match: (p) => p.includes('/parent/requests') || p.includes('/parent-requests'), css: PARENT_REQUESTS_MOBILE_CSS, js: PARENT_REQUESTS_MOBILE_JS },
   { match: (p) => (p.includes('/contract') || p.includes('/finance') || p.includes('/parent')) && !p.includes('/parent/requests') && !p.includes('/parent-requests'), css: PARENT_CONTRACTS_MOBILE_CSS, js: PARENT_CONTRACTS_MOBILE_JS },
   { match: (p) => p.includes('/employees') || p.includes('/hr/'), css: EMPLOYEES_MOBILE_CSS, js: EMPLOYEES_MOBILE_JS },
@@ -2841,6 +2843,41 @@ function getCoreMobileCss(): string {
   return minifyCss(ANTI_FLASH_CSS + MOBILE_CUSTOM_CSS);
 }
 
+const GLOBAL_SHEET_TAB_CLEARANCE_CSS = `
+  html.idrak-ios [id$="-sheet"],
+  html.idrak-ios .adm-sheet,
+  html.idrak-ios .clm-sheet,
+  html.idrak-ios .grm-sheet,
+  html.idrak-ios .itc-sheet,
+  html.idrak-ios .txm-sheet {
+    padding-bottom: 16px !important;
+    max-height: 88vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* WebKit flex-column ignores padding-bottom in scroll height; real ::after spacer guarantees clearance above iOS tab bar */
+  html.idrak-ios [id$="-sheet"]::after,
+  html.idrak-ios .adm-sheet::after,
+  html.idrak-ios .clm-sheet::after,
+  html.idrak-ios .grm-sheet::after,
+  html.idrak-ios .itc-sheet::after,
+  html.idrak-ios .txm-sheet::after {
+    content: '' !important;
+    display: block !important;
+    flex: 0 0 calc(122px + env(safe-area-inset-bottom, 20px)) !important;
+    height: calc(122px + env(safe-area-inset-bottom, 20px)) !important;
+    min-height: calc(122px + env(safe-area-inset-bottom, 20px)) !important;
+    width: 100% !important;
+    pointer-events: none !important;
+  }
+
+  html.idrak-ios body .modal .modal-footer,
+  html.idrak-ios body .modal-content > .modal-footer {
+    padding-bottom: calc(118px + env(safe-area-inset-bottom, 20px)) !important;
+  }
+`;
+
 function getMatchedModules(url?: string): { css: string; js: string } {
   const path = extractPathname(url);
   if (!path) {
@@ -2853,6 +2890,9 @@ function getMatchedModules(url?: string): { css: string; js: string } {
       cssParts.push(mod.css);
       jsParts.push(mod.js);
     }
+  }
+  if (cssParts.length > 0) {
+    cssParts.push(GLOBAL_SHEET_TAB_CLEARANCE_CSS);
   }
   return {
     css: cssParts.length > 0 ? minifyCss(cssParts.join('\n')) : '',
@@ -2957,7 +2997,7 @@ export function buildInjectedBeforeLoadScript(): string {
 
         try {
           var uaStr = navigator.userAgent || '';
-          var isIosDevice = /iPhone|iPad|iPod/i.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          var isIosDevice = /iPhone|iPad|iPod|iOS-IdrakLiseyi|\biOS\b/i.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
           if (isIosDevice) {
             document.documentElement.classList.add('idrak-ios');
           }
@@ -3050,6 +3090,7 @@ export function buildHomeHubScript(currentUrl?: string): string {
         ${PSYCHOLOGIST_HOME_MOBILE_JS}
         ${METOD_HOME_MOBILE_JS}
         ${NEZARETCI_HOME_MOBILE_JS}
+        ${EXTRA_ROLES_HOME_MOBILE_JS}
       } catch (e) {}
     })();
     true;
@@ -3082,6 +3123,14 @@ export function buildInjectedAfterLoadScript(currentUrl?: string): string {
             window.jQuery.fn.dataTable.ext.errMode = 'none';
           }
         } catch (de) {}
+
+        // 0b. Guarantee html.idrak-ios is applied on iOS WebView (custom UA starts with "iOS-IdrakLiseyi")
+        try {
+          var uaAfter = navigator.userAgent || '';
+          if (/iPhone|iPad|iPod|iOS-IdrakLiseyi|\biOS\b/i.test(uaAfter) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+            document.documentElement.classList.add('idrak-ios');
+          }
+        } catch (ie) {}
 
         // 1. Re-pin core style + inject route-specific module CSS at the very end of head
         var headEl = document.head || document.documentElement;

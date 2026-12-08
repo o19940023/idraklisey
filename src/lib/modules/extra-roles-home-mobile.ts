@@ -11,7 +11,15 @@
  */
 
 export const EXTRA_ROLES_HOME_MOBILE_CSS = `
-  body.idrak-erh-active .page-content.dashboard-page > .container-fluid > *:not(#idrak-erh-root) {
+  body.idrak-erh-active .page-content.dashboard-page > .container-fluid > *:not(#idrak-erh-root),
+  body.idrak-erh-active .page-content > .container-fluid > *:not(#idrak-erh-root),
+  body.idrak-erh-active #idrak-teacher-home-row#idrak-teacher-home-row,
+  body.idrak-erh-active #idrak-teacher-home,
+  body.idrak-erh-active #idrak-it-home-row#idrak-it-home-row,
+  body.idrak-erh-active #idrak-it-home,
+  body.idrak-erh-active #idrak-sinif-home-row#idrak-sinif-home-row,
+  body.idrak-erh-active #idrak-sinif-home,
+  body.idrak-erh-active #idrak-staff-mobile-hub {
     display: none !important;
   }
 
@@ -141,6 +149,13 @@ export const EXTRA_ROLES_HOME_MOBILE_CSS = `
     transform: scale(0.97) !important;
   }
 
+  .erh-card.erh-card-full {
+    grid-column: 1 / -1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
   .erh-card-ico {
     width: 40px !important;
     height: 40px !important;
@@ -217,7 +232,15 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
       // Read active role badge from web topbar
       var roleBadge = document.querySelector('#page-topbar .badge, .dropdown-menu .badge');
       var rawRole = (roleBadge ? roleBadge.textContent : '').trim();
-      var roleNorm = rawRole.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+      var roleNorm = rawRole.toLowerCase()
+        .replace(/ə/g, 'e')
+        .replace(/ı/g, 'i')
+        .replace(/ş/g, 's')
+        .replace(/ç/g, 'c')
+        .replace(/ğ/g, 'g')
+        .replace(/ö/g, 'o')
+        .replace(/ü/g, 'u')
+        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
 
       // Identify which of the 5 target roles is active
       var mode = null;
@@ -264,6 +287,7 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
           icon: 'fas fa-heartbeat',
           title: 'Tibbi Nəzarət və Jurnal',
           sub: 'Ambulator müraciətlər, tibbi müayinələr, arayışlar və sanitar nəzarət.',
+          hideMeet: true,
           kpis: [
             { val: 'Canlı', lbl: 'Ambulator', url: pickUrl('ambulatory_journals', '/panel/medical/ambulatory_journals') },
             { val: 'Aktiv', lbl: 'Müayinələr', url: pickUrl('medical_results', '/panel/medical/medical_results') },
@@ -274,8 +298,7 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
             { title: 'Tibbi Müayinələr', sub: 'Şagird müayinə nəticələri', url: pickUrl('medical_results', '/panel/medical/medical_results'), bg: '#EFF6FF', col: '#2563EB', ico: 'fas fa-stethoscope' },
             { title: 'Tibbi Arayışlar', sub: 'Dərsdən azad olunma sənədləri', url: pickUrl('medical/excuses', '/panel/medical/excuses'), bg: '#ECFDF5', col: '#059669', ico: 'fas fa-file-medical' },
             { title: 'Allergiya & Xəstəliklər', sub: 'Xüsusi tibbi qeydlər', url: pickUrl('allergy', '/panel/medical/allergy_sickness'), bg: '#FFFBEB', col: '#D97706', ico: 'fas fa-allergies' },
-            { title: 'Sanitar Nəzarət', sub: 'Yeməkxana və sinif yoxlamaları', url: pickUrl('sanitary', '/panel/medical/sanitary_inspection_journals'), bg: '#F0FDFA', col: '#0D9488', ico: 'fas fa-shield-virus' },
-            { title: 'Tiketlər & Dəstək', sub: 'Texniki və inzibati sorğular', url: pickUrl('/tickets', '/panel/tickets'), bg: '#F5F3FF', col: '#7C3AED', ico: 'fas fa-headset' }
+            { title: 'Sanitar Nəzarət', sub: 'Yeməkxana və sinif yoxlamaları', url: pickUrl('sanitary', '/panel/medical/sanitary_inspection_journals'), bg: '#F0FDFA', col: '#0D9488', ico: 'fas fa-shield-virus' }
           ]
         },
         quality: {
@@ -283,7 +306,7 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
           pill: 'Akademik Keyfiyyətə Nəzarət',
           icon: 'fas fa-award',
           title: 'Keyfiyyət və İmtahan İdarəetməsi',
-          sub: 'İmtahanlar, nəticələrin analizi, dərs cədvəlləri və keçid istisnaları.',
+          sub: 'İmtahanlar, nəticələrin analizi, sual bazası, dərs cədvəlləri və keçid istisnaları.',
           kpis: [
             { val: 'İmtahan', lbl: 'Mərkəz', url: pickUrl('/exams/exams', '/panel/exams/exams') },
             { val: 'Analiz', lbl: 'Nəticələr', url: pickUrl('/exams/results', '/panel/exams/results') },
@@ -292,10 +315,10 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
           cards: [
             { title: 'İmtahanlar', sub: 'Aktiv və planlaşdırılan imtahanlar', url: pickUrl('/exams/exams', '/panel/exams/exams'), bg: '#EEF2FF', col: '#4F46E5', ico: 'fas fa-file-alt' },
             { title: 'İmtahan Nəticələri', sub: 'Şagird və sinif göstəriciləri', url: pickUrl('/exams/results', '/panel/exams/results'), bg: '#ECFDF5', col: '#059669', ico: 'fas fa-chart-line' },
-            { title: 'Dərs Cədvəlləri', sub: 'Həftəlik tədris qrafiki', url: pickUrl('/scheduling', '/panel/academic/scheduling'), bg: '#EFF6FF', col: '#2563EB', ico: 'fas fa-calendar-alt' },
-            { title: 'Keçid İstisnaları', sub: 'Sinif keçid qərarları', url: pickUrl('transition_exceptions', '/panel/exams/transition_exceptions'), bg: '#FFF7ED', col: '#EA580C', ico: 'fas fa-exchange-alt' },
-            { title: 'Dərnəklər', sub: 'Dərnək keyfiyyət monitorinqi', url: pickUrl('/academic/clubs', '/panel/academic/clubs'), bg: '#F5F3FF', col: '#7C3AED', ico: 'fas fa-shapes' },
-            { title: 'Tiketlər', sub: 'Departament müraciətləri', url: pickUrl('/tickets', '/panel/tickets'), bg: '#F0FDFA', col: '#0D9488', ico: 'fas fa-ticket-alt' }
+            { title: 'Sual Bazası', sub: 'Fənn və kateqoriya sualları', url: pickUrl('/exams/questions', '/panel/exams/questions'), bg: '#F5F3FF', col: '#7C3AED', ico: 'fas fa-question-circle' },
+            { title: 'İlkin Qəbul İmtahanları', sub: 'Yeni şagird müraciətləri', url: pickUrl('student_first_time_applications', '/panel/exams/student_first_time_applications'), bg: '#FFFBEB', col: '#D97706', ico: 'fas fa-user-check' },
+            { title: 'Keçid İstisnaları', sub: 'Bölmə və sinif keçid qərarları', url: pickUrl('transition_exceptions', '/panel/exams/transition_exceptions'), bg: '#FFF7ED', col: '#EA580C', ico: 'fas fa-exchange-alt' },
+            { title: 'Dərs Cədvəlləri', sub: 'Həftəlik tədris qrafiki', url: pickUrl('/scheduling', '/panel/academic/scheduling'), bg: '#EFF6FF', col: '#2563EB', ico: 'fas fa-calendar-alt' }
           ]
         },
         youth: {
@@ -321,19 +344,19 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
           pill: 'Sinif Rəhbəri Koordinatoru',
           icon: 'fas fa-chalkboard-teacher',
           title: 'Siniflər və Koordinator Paneli',
-          sub: 'Siniflərin idarə olunması, qeydlər, dərs cədvəlləri və dərnəklər.',
+          sub: 'Siniflərin idarə olunması, qeydlər, dərs cədvəlləri, dərs saatları və dərnək jurnalı.',
           kpis: [
             { val: 'Bütün', lbl: 'Siniflər', url: pickUrl('/academic/classes', '/panel/academic/classes') },
             { val: 'Canlı', lbl: 'Qeydlər', url: pickUrl('/academic/notes', '/panel/academic/notes') },
             { val: 'Qrafik', lbl: 'Cədvəl', url: pickUrl('/scheduling', '/panel/academic/scheduling') }
           ],
           cards: [
-            { title: 'Siniflər', sub: 'Sinif rəhbərləri və siyahılar', url: pickUrl('/academic/classes', '/panel/academic/classes'), bg: '#F0FDFA', col: '#0D9488', ico: 'fas fa-door-open' },
+            { title: 'Siniflər', sub: 'Sinif rəhbərləri və sinif siyahıları', url: pickUrl('/academic/classes', '/panel/academic/classes'), bg: '#F0FDFA', col: '#0D9488', ico: 'fas fa-door-open' },
             { title: 'Şagird Qeydləri', sub: 'İntizam və pedaqoji qeydlər', url: pickUrl('/academic/notes', '/panel/academic/notes'), bg: '#EFF6FF', col: '#2563EB', ico: 'fas fa-clipboard-list' },
             { title: 'Dərs Cədvəli', sub: 'Həftəlik dərs proqramı', url: pickUrl('/scheduling', '/panel/academic/scheduling'), bg: '#ECFDF5', col: '#059669', ico: 'fas fa-calendar-alt' },
-            { title: 'Dərnəklər', sub: 'Dərnək iştirakı və cədvəl', url: pickUrl('/academic/clubs', '/panel/academic/clubs'), bg: '#FFF7ED', col: '#EA580C', ico: 'fas fa-shapes' },
-            { title: 'Tiketlər', sub: 'Daxili sorğu və müraciətlər', url: pickUrl('/tickets', '/panel/tickets'), bg: '#F5F3FF', col: '#7C3AED', ico: 'fas fa-headset' },
-            { title: 'Bildirişlər', sub: 'Son sistem xəbərdarlıqları', url: pickUrl('/notifications', '/panel/notifications'), bg: '#FFF1F2', col: '#E11D48', ico: 'fas fa-bell' }
+            { title: 'Dərs Saatları', sub: 'Zəng və dərs vaxtı şkalaları', url: pickUrl('time_slots', '/panel/academic/foundations/time_slots'), bg: '#EEF2FF', col: '#4F46E5', ico: 'fas fa-clock' },
+            { title: 'Dərnək Jurnalı', sub: 'Dərnək iştirakı və fəaliyyətlər', url: pickUrl('/academic/clubs', '/panel/academic/clubs'), bg: '#FFF7ED', col: '#EA580C', ico: 'fas fa-shapes' },
+            { title: 'Tiketlər', sub: 'Daxili sorğu və müraciətlər', url: pickUrl('/tickets', '/panel/tickets'), bg: '#F5F3FF', col: '#7C3AED', ico: 'fas fa-headset' }
           ]
         },
         econ: {
@@ -381,14 +404,18 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
         '</div>' +
         '<div class="erh-sec-head"><div class="erh-sec-title"><span class="erh-sec-bar"></span><span>Sürətli Bölmələr</span></div></div>' +
         '<div class="erh-grid">' +
-          cfg.cards.map(function (c) {
-            return '<a href="' + c.url + '" class="erh-card">' +
-              '<div class="erh-card-ico" style="background:' + c.bg + ';color:' + c.col + ';"><i class="' + c.ico + '"></i></div>' +
-              '<div class="erh-card-title">' + c.title + '</div>' +
-              '<div class="erh-card-sub">' + c.sub + '</div>' +
+          cfg.cards.map(function (c, i) {
+            var isFull = cfg.cards.length % 2 === 1 && i === cfg.cards.length - 1;
+            return '<a href="' + c.url + '" class="erh-card' + (isFull ? ' erh-card-full' : '') + '">' +
+              '<div class="erh-card-ico" style="background:' + c.bg + ';color:' + c.col + ';flex-shrink:0;"><i class="' + c.ico + '"></i></div>' +
+              '<div>' +
+                '<div class="erh-card-title">' + c.title + '</div>' +
+                '<div class="erh-card-sub">' + c.sub + '</div>' +
+              '</div>' +
             '</a>';
           }).join('') +
         '</div>' +
+        (cfg.hideMeet ? '' :
         '<a href="/panel/meet" class="erh-meet-card">' +
           '<div class="erh-meet-left">' +
             '<div class="erh-meet-ico"><i class="fas fa-video"></i></div>' +
@@ -398,7 +425,7 @@ export const EXTRA_ROLES_HOME_MOBILE_JS = `
             '</div>' +
           '</div>' +
           '<span class="erh-meet-btn">Aç</span>' +
-        '</a>';
+        '</a>');
 
       container.insertBefore(root, container.firstChild);
     } catch (e) {}

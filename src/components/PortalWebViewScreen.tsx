@@ -213,7 +213,7 @@ export function PortalWebViewScreen({
   // Yeni tətbiq versiyasında (məs: 2.0.2 -> 2.0.3) köhnə WebView keşini yalnız 1 dəfə təmizlə
   useEffect(() => {
     if (!listenToDrawerNav) return;
-    const ver = `${Constants.expoConfig?.version || '2.0.4'}-${Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || '55'}`;
+    const ver = `${Constants.expoConfig?.version || '2.0.9'}-${Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode || '60'}`;
     const cacheKey = 'idrak_webview_cache_ver';
     (async () => {
       try {
@@ -221,9 +221,17 @@ export function PortalWebViewScreen({
         if (prev !== ver) {
           (webViewRef.current as unknown as { clearCache?: (disk: boolean) => void } | null)?.clearCache?.(true);
           webViewRef.current?.injectJavaScript(
-            `(function(){try{if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}}catch(e){}})();true;`
+            `(function(){try{if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}if(window.sessionStorage){sessionStorage.clear();}}catch(e){}})();true;`
           );
           await SecureStore.setItemAsync(cacheKey, ver);
+          if (prev) {
+            setTimeout(() => {
+              try {
+                (webViewRef.current as unknown as { clearCache?: (disk: boolean) => void } | null)?.clearCache?.(true);
+                webViewRef.current?.reload();
+              } catch {}
+            }, 350);
+          }
         }
       } catch {
         // ignore SecureStore errors
@@ -342,7 +350,7 @@ export function PortalWebViewScreen({
 
     // Top-level module pages on Home tab -> 1 single tap returns directly to Dashboard (skipping filter/redirect/history loops!)
     const isTopModule =
-      /^\/(?:panel|gopanel)\/(?:meet|employees|employee\/[^/]+|notifications|tickets|profile|clubs-catalog|parent-requests|medical(?:\/[^/]+)?|ambulatory-requests|exams(?:\/[^/]+)?|curriculum(?:\/[^/]+)?|workload-report|attendances|teqvim|structure\/[^/]+|contracts|employee_documents|document_types|document_templates|field_groups|fields|field_values|file-logs|settings(?:\/[^/]+)?|admins(?:\/[^/]+)?|statistics(?:\/[^/]+)?|hr(?:\/[^/]+)?|finance(?:\/[^/]+)?|admissions(?:\/[^/]+)?|parent\/(?:weekly-menu|contracts|requests)|academic\/(?:clubs(?:\/journal)?|notes|teachers(?:\/classes|\/teachers)?|classes|parallel-lessons|operations\/(?:attendance|assignments|grading(?:\/final)?)|journal|scheduling|schedules|students(?:\/admissions)?|parents|library\/(?:books|loans|book-reservations|categories)|finance\/(?:student-invoices|student-payments)|transitions\/exceptions|graduations|subjects|teachers\/statistics\/[^/]+))$/.test(
+      /^\/(?:panel|gopanel)\/(?:meet|employees|employee\/[^/]+|notifications|tickets|profile|clubs-catalog|parent-requests|psicology\/[^/]+|medical(?:\/[^/]+)?|ambulatory-requests|exams(?:\/[^/]+)?|curriculum(?:\/[^/]+)?|workload-report|attendances|teqvim|structure\/[^/]+|contracts|employee_documents|document_types|document_templates|field_groups|fields|field_values|file-logs|settings(?:\/[^/]+)?|admins(?:\/[^/]+)?|statistics(?:\/[^/]+)?|hr(?:\/[^/]+)?|finance(?:\/[^/]+)?|admissions(?:\/[^/]+)?|parent\/(?:weekly-menu|contracts|requests)|academic\/(?:clubs(?:\/journal)?|notes|teachers(?:\/classes|\/teachers)?|classes|parallel-lessons|operations\/(?:attendance|assignments|grading(?:\/final)?)|journal|scheduling|schedules|students(?:\/admissions)?|parents|library\/(?:books|loans|book-reservations|categories)|finance\/(?:student-invoices|student-payments)|transitions\/exceptions|graduations|subjects|teachers\/statistics\/[^/]+))$/.test(
         path
       );
 
@@ -795,7 +803,7 @@ export function PortalWebViewScreen({
             // Cache: JS/CSS assetlərini keşdə saxla ki, səhifə keçidləri ani və stabil işləsin.
             cacheEnabled={true}
             cacheMode="LOAD_DEFAULT"
-            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/${Constants.expoConfig?.version || '2.0.4'}`}
+            userAgent={`${Platform.OS === 'ios' ? 'iOS' : 'Android'}-IdrakLiseyi/${Constants.expoConfig?.version || '2.0.9'}`}
             scrollEnabled
             nestedScrollEnabled
             overScrollMode="always"

@@ -13,7 +13,9 @@
 export const PSYCHOLOGIST_HOME_MOBILE_CSS = `
   .dashboard-page.idrak-psy-home-active > .container-fluid > .dash-hero-banner,
   .dashboard-page.idrak-psy-home-active > .container-fluid > .row:not(#idrak-psy-home-row),
-  .dashboard-page.idrak-psy-home-active #idrak-staff-mobile-hub {
+  .dashboard-page.idrak-psy-home-active #idrak-staff-mobile-hub,
+  .dashboard-page.idrak-psy-home-active #idrak-teacher-home,
+  .dashboard-page.idrak-psy-home-active #idrak-erh-root {
     display: none !important;
   }
 
@@ -301,13 +303,17 @@ export const PSYCHOLOGIST_HOME_MOBILE_JS = `
       if (!dashPage) return;
 
       // Detect Psychologist role cleanly (never hijack Super Admin / Parent / Student)
-      var roleText = '';
-      var bc = document.querySelector('.breadcrumb-item.active, .user-role, .active-role');
-      if (bc) roleText = (bc.textContent || '').trim();
+      var roleCandidates = Array.from(document.querySelectorAll('#page-topbar .badge, .dropdown-menu .badge, .breadcrumb-item.active, .page-title-right, .user-role, .active-role'));
+      var roleText = roleCandidates.map(function(el) { return (el.textContent || '').trim(); }).join(' ');
+      if (window.__IDRAK_USER_ROLE) roleText += ' ' + String(window.__IDRAK_USER_ROLE);
       var rNorm = roleText.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-      if (!rNorm || rNorm.includes('super')) return;
+      if (rNorm.includes('super')) return;
       var isPsy = rNorm.includes('psixoloq') || rNorm.includes('psixolog') || rNorm.includes('psycholog');
       if (!isPsy) return;
+
+      var staleTeacher = document.getElementById('idrak-teacher-home');
+      if (staleTeacher) staleTeacher.remove();
+      dashPage.classList.remove('idrak-teacher-home-active');
 
       if (document.getElementById('idrak-psy-home-row')) return;
 
@@ -337,28 +343,32 @@ export const PSYCHOLOGIST_HOME_MOBILE_JS = `
         }
       }
 
-      // Collect permitted sidebar URLs so shortcuts only show permitted modules
+      // Collect permitted sidebar URLs so shortcuts ONLY show modules this role actually has permission for
       var sidebarLinks = Array.from(document.querySelectorAll('#sidebar-menu a[href], .vertical-menu a[href]'))
         .map(function(a) { return (a.getAttribute('href') || '').trim(); })
         .filter(function(h) { return h && h !== '#' && h.indexOf('javascript:') !== 0; });
 
       function hasPermUrl(fragment) {
-        if (sidebarLinks.length === 0) return true;
+        if (sidebarLinks.length === 0) return false;
         return sidebarLinks.some(function(h) { return h.indexOf(fragment) !== -1; });
       }
 
       var allShortcuts = [
-        { url: '/panel/psicology/psicology_results', label: 'Psixoloji Nəticələr', sub: 'Qiymətləndirmə arxivi', ico: 'fas fa-notes-medical', bg: '#EDE9FE', color: '#6D28D9' },
-        { url: '/panel/psicology/student_first_time_applications', label: 'İlk Müayinələr', sub: 'Qəbul psixoloji yoxlama', ico: 'fas fa-user-check', bg: '#FEF3C7', color: '#D97706' },
         { url: '/panel/psicology/transition_exceptions', label: 'Keçid İstisnaları', sub: 'Sinif / bölmə rəyləri', ico: 'fas fa-exchange-alt', bg: '#E0F2FE', color: '#0284C7' },
         { url: '/panel/academic/notes', label: 'Akademik Qeydlər', sub: 'Davranış və müşahidə', ico: 'fas fa-clipboard-list', bg: '#DCFCE7', color: '#15803D' },
         { url: '/panel/academic/scheduling', label: 'Dərs Cədvəli', sub: 'Sinif və saat cədvəli', ico: 'fas fa-calendar-alt', bg: '#EFF6FF', color: '#2563EB' },
+        { url: '/panel/academic/foundations/time_slots', label: 'Zəng / Dərs Saatları', sub: 'Gündəlik dərs intervalları', ico: 'fas fa-clock', bg: '#FEF3C7', color: '#D97706' },
         { url: '/panel/meet', label: 'İdrak Meet', sub: 'Onlayn görüşlər', ico: 'fas fa-video', bg: '#FCE7F3', color: '#DB2777' },
+        { url: '/panel/psicology/psicology_results', label: 'Psixoloji Nəticələr', sub: 'Qiymətləndirmə arxivi', ico: 'fas fa-notes-medical', bg: '#EDE9FE', color: '#6D28D9' },
+        { url: '/panel/psicology/student_first_time_applications', label: 'İlk Müayinələr', sub: 'Qəbul psixoloji yoxlama', ico: 'fas fa-user-check', bg: '#FEF3C7', color: '#D97706' },
         { url: '/panel/psicology/psicology_creterions', label: 'Psixoloji Meyarlar', sub: 'Qiymətləndirmə şkalası', ico: 'fas fa-tasks', bg: '#F1F5F9', color: '#475569' }
       ];
 
       var visibleShortcuts = allShortcuts.filter(function(sc) { return hasPermUrl(sc.url); });
-      if (visibleShortcuts.length === 0) visibleShortcuts = allShortcuts.slice(0, 6);
+      if (visibleShortcuts.length === 0) {
+        // Safe fallback: only Psixoloq's core permitted modules
+        visibleShortcuts = allShortcuts.slice(0, 5);
+      }
 
       var shortcutsHtml = visibleShortcuts.map(function(sc) {
         return '<a class="ipsy-shortcut" href="' + sc.url + '">'
@@ -382,17 +392,17 @@ export const PSYCHOLOGIST_HOME_MOBILE_JS = `
         + '      <button type="button" class="ipsy-refresh" id="ipsy-refresh-btn" title="Yenilə"><i class="fas fa-sync-alt"></i></button>'
         + '    </div>'
         + '    <div class="ipsy-kpis">'
-        + '      <a class="ipsy-kpi" href="' + (hasPermUrl('/student_first_time_applications') ? '/panel/psicology/student_first_time_applications' : '/panel/psicology/transition_exceptions') + '">'
-        + '        <div class="ipsy-kpi-v amber" id="ipsy-kpi-pending">' + esc(pendingPsyCount) + '</div>'
-        + '        <div class="ipsy-kpi-k">Gözləyən Müayinə</div>'
-        + '      </a>'
-        + '      <a class="ipsy-kpi" href="' + (hasPermUrl('/psicology_results') ? '/panel/psicology/psicology_results' : '/panel/academic/notes') + '">'
-        + '        <div class="ipsy-kpi-v mint" id="ipsy-kpi-results">—</div>'
-        + '        <div class="ipsy-kpi-k">Nəticələr</div>'
-        + '      </a>'
         + '      <a class="ipsy-kpi" href="/panel/psicology/transition_exceptions">'
         + '        <div class="ipsy-kpi-v lilac" id="ipsy-kpi-exc">—</div>'
         + '        <div class="ipsy-kpi-k">Keçid İstisnası</div>'
+        + '      </a>'
+        + '      <a class="ipsy-kpi" href="/panel/academic/notes">'
+        + '        <div class="ipsy-kpi-v mint" id="ipsy-kpi-notes">—</div>'
+        + '        <div class="ipsy-kpi-k">Akademik Qeyd</div>'
+        + '      </a>'
+        + '      <a class="ipsy-kpi" href="/panel/academic/scheduling">'
+        + '        <div class="ipsy-kpi-v amber"><i class="fas fa-calendar-alt"></i></div>'
+        + '        <div class="ipsy-kpi-k">Dərs Cədvəli</div>'
         + '      </a>'
         + '    </div>'
         + '  </div>'
@@ -472,7 +482,11 @@ export const PSYCHOLOGIST_HOME_MOBILE_JS = `
         fetch('/panel/academic/notes?draw=1&start=0&length=6', {
           headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         }).then(function(r) { return r.ok ? r.json() : null; }).then(function(j) {
-          if (!j || !Array.isArray(j.data)) return;
+          if (!j) return;
+          var totalNotes = typeof j.recordsTotal === 'number' ? j.recordsTotal : (Array.isArray(j.data) ? j.data.length : 0);
+          var elNotes = document.getElementById('ipsy-kpi-notes');
+          if (elNotes) elNotes.textContent = String(totalNotes);
+          if (!Array.isArray(j.data)) return;
           state.noteItems = j.data.map(function(row) {
             var st = stripHtml(row.student_name || row.student || 'Şagird');
             var note = stripHtml(row.note || row.description || row.title || 'Akademik qeyd');
@@ -481,20 +495,6 @@ export const PSYCHOLOGIST_HOME_MOBILE_JS = `
           });
           if (state.tab === 'notes') renderFeed();
         }).catch(function() {});
-
-        // 3. Psychology results count (if permitted)
-        if (hasPermUrl('/psicology_results')) {
-          fetch('/panel/psicology/psicology_results?draw=1&start=0&length=1', {
-            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-          }).then(function(r) { return r.ok ? r.json() : null; }).then(function(j) {
-            if (!j) return;
-            var el = document.getElementById('ipsy-kpi-results');
-            if (el && typeof j.recordsTotal === 'number') el.textContent = String(j.recordsTotal);
-          }).catch(function() {});
-        } else {
-          var elRes = document.getElementById('ipsy-kpi-results');
-          if (elRes) elRes.textContent = '0';
-        }
       }
 
       row.querySelectorAll('.ipsy-tab').forEach(function(btn) {

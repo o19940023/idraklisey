@@ -84,11 +84,33 @@ export function isAdmissionsRole(role: string, menu: DrawerMenuItem[] = []): boo
 }
 
 export function isItRole(role: string, menu: DrawerMenuItem[] = []): boolean {
+  if (
+    isNurseRole(role, menu) ||
+    isQualityRole(role) ||
+    isYouthRole(role) ||
+    isCoordinatorRole(role) ||
+    isEconomicAdvisorRole(role) ||
+    isPsychologistRole(role, menu) ||
+    isFinanceRole(role, menu) ||
+    isAdmissionsRole(role, menu)
+  ) {
+    return false;
+  }
   const r = (role || '')
     .trim()
     .toLowerCase()
+    .replace(/ə/g, 'e')
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ö/g, 'o')
+    .replace(/ü/g, 'u')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+  if (r.includes('insan resurs') || r === 'hr' || r.includes('kadr')) {
+    return false;
+  }
   if (r && !r.includes('super')) {
     if (
       r.includes('innovativ') ||
@@ -111,14 +133,18 @@ export function isItRole(role: string, menu: DrawerMenuItem[] = []): boolean {
     }
   }
 
-  // Robust menu fallback: if user has access to tickets and not journal/teacher or hr
-  if (menu && menu.length > 0) {
+  // Robust menu fallback: ONLY when role string is empty and user has tickets without other module links
+  if (!r && menu && menu.length > 0) {
     const hasTickets = menuContainsUrl(menu, '/tickets');
     const hasJournal = menuContainsUrl(menu, '/operations/attendance');
     const hasHr = menuContainsUrl(menu, '/employee/employees') || menuContainsUrl(menu, '/structure');
     const hasAdmissions = menuContainsUrl(menu, '/academic/students/admissions');
+    const hasExams = menuContainsUrl(menu, '/exams/');
+    const hasMedical = menuContainsUrl(menu, '/medical/');
+    const hasPsy = menuContainsUrl(menu, '/psicology/');
+    const hasClasses = menuContainsUrl(menu, '/academic/classes');
 
-    if (hasTickets && !hasJournal && !hasHr && !hasAdmissions) {
+    if (hasTickets && !hasJournal && !hasHr && !hasAdmissions && !hasExams && !hasMedical && !hasPsy && !hasClasses) {
       return true;
     }
   }

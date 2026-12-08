@@ -364,6 +364,9 @@ export const SINIF_REHBERI_HOME_MOBILE_JS = `
       );
 
       var isExcluded = (
+        document.body.classList.contains('idrak-erh-active') ||
+        !!document.getElementById('idrak-erh-root') ||
+        roleTxt.indexOf('koordinator') !== -1 ||
         roleTxt.indexOf('super') !== -1 ||
         roleTxt.indexOf('hr') !== -1 ||
         roleTxt.indexOf('insan resurs') !== -1 ||
