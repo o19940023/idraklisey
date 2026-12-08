@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
-import { BRAND_COLORS } from '@/constants/portal';
 import { usePortal } from '@/context/PortalContext';
 import { authenticateWithBiometrics, getSavedCredentials } from '@/lib/biometrics';
 
@@ -28,20 +27,22 @@ export function NativeLoginScreen() {
     pendingLoginSubmission,
   } = usePortal();
 
+  const [loginMode, setLoginMode] = useState<'fin' | 'email'>('fin');
   const [loginValue, setLoginValue] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [focusedField, setFocusedField] = useState<'login' | 'password' | null>(null);
+  const [focused, setFocused] = useState<'login' | 'password' | null>(null);
 
   const isSubmitting = !!pendingLoginSubmission;
-  const detectedType: 'email' | 'fin' = loginValue.includes('@') ? 'email' : 'fin';
+  const effectiveType: 'email' | 'fin' = loginValue.includes('@') ? 'email' : loginMode;
 
   useEffect(() => {
     (async () => {
       const saved = await getSavedCredentials();
       if (saved) {
         setLoginValue(saved.loginValue);
+        setLoginMode(saved.loginValue.includes('@') ? 'email' : 'fin');
       }
     })();
   }, []);
@@ -49,27 +50,22 @@ export function NativeLoginScreen() {
   const handleSubmit = () => {
     const trimmed = loginValue.trim();
     if (!trimmed || !password) {
-      setLocalError('Zəhmət olmasa FİN kod / e-poçt və şifrənizi daxil edin.');
+      setLocalError('Zəhmət olmasa giriş məlumatını və şifrənizi daxil edin.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return;
     }
     setLocalError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     submitNativeLogin(
-      { loginType: detectedType, loginValue: trimmed, password },
+      { loginType: effectiveType, loginValue: trimmed, password },
       biometricCapability.available
     );
   };
 
-  const handleBiometricQuickLogin = async () => {
-    if (!biometricCapability.available) {
-      setLocalError('Bu cihazda biometrik giriş aktiv deyil.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      return;
-    }
+  const handleBiometric = async () => {
     const saved = await getSavedCredentials();
     if (!saved) {
-      setLocalError('Biometrik giriş üçün əvvəlcə bir dəfə şifrə ilə daxil olun.');
+      setLocalError('Biometrik giriş üçün əvvəlcə şifrə ilə daxil olun.');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return;
     }
@@ -81,82 +77,128 @@ export function NativeLoginScreen() {
   };
 
   const errorText = localError || loginError;
+  const isFace = biometricCapability.label.includes('Face');
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
 
-      {/* Top Architectural Hero */}
+      {/* Top Bright Architectural School Header */}
       <View style={styles.heroWrap}>
         <Image
           source={require('../../assets/images/idrak_school_bg.jpg')}
           style={styles.heroPhoto}
           resizeMode="cover"
         />
-        <View style={styles.heroOverlay} />
-        <SafeAreaView edges={['top']} style={styles.heroContent}>
-          <View style={styles.logoCard}>
-            <Image
-              source={require('../../assets/images/idrak-logo.png')}
-              style={styles.logo}
-              resizeMode="contain"
-            />
+        <View style={styles.heroTintTop} />
+        <View style={styles.heroTintBottom} />
+
+        <SafeAreaView edges={['top']} style={styles.heroInner}>
+          <View style={styles.yearBadge}>
+            <View style={styles.yearDot} />
+            <Text style={styles.yearBadgeText}>2026–2027 Tədris İli</Text>
           </View>
-          <Text style={styles.heroTitle}>İdrak Liseyi</Text>
-          <Text style={styles.heroSub}>Elektron Təhsil Portalı</Text>
+
+          <View style={styles.brandRow}>
+            <View style={styles.logoFrame}>
+              <Image
+                source={require('../../assets/images/idrak-logo.png')}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+            </View>
+            <View style={styles.brandTextWrap}>
+              <Text style={styles.brandName}>İDRAK LİSEYİ</Text>
+              <Text style={styles.brandSub}>Vahid Elektron Təhsil Portalı</Text>
+            </View>
+          </View>
         </SafeAreaView>
       </View>
 
-      {/* Clean Minimal White Bottom Sheet */}
+      {/* Clean Light Canvas + Elevated Login Card */}
       <KeyboardAvoidingView
-        style={styles.sheetOuter}
+        style={styles.bodyWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
-          style={styles.sheet}
-          contentContainerStyle={styles.sheetContent}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <Text style={styles.heading}>Daxil ol</Text>
-          <Text style={styles.subheading}>
-            Hesabınıza keçid etmək üçün məlumatlarınızı daxil edin
-          </Text>
-
-          {errorText && (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={18} color={BRAND_COLORS.danger} />
-              <Text style={styles.errorText}>{errorText}</Text>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardTitle}>Xoş gəldiniz</Text>
+              <Text style={styles.cardSub}>
+                Davam etmək üçün hesab məlumatlarınızı daxil edin
+              </Text>
             </View>
-          )}
 
-          {/* Login Input */}
-          <View style={styles.fieldGroup}>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>FİN kod və ya E-poçt</Text>
-              {loginValue.trim().length > 0 && (
-                <Text style={styles.modeTag}>
-                  {detectedType === 'email' ? 'E-poçt' : 'FİN'}
+            {/* Segmented Login Mode Switch */}
+            <View style={styles.segTrack}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  setLoginMode('fin');
+                }}
+                style={[styles.segBtn, loginMode === 'fin' && styles.segBtnActive]}>
+                <Ionicons
+                  name="card-outline"
+                  size={15}
+                  color={loginMode === 'fin' ? '#1D4ED8' : '#64748B'}
+                />
+                <Text style={[styles.segText, loginMode === 'fin' && styles.segTextActive]}>
+                  FİN Kod
                 </Text>
-              )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  setLoginMode('email');
+                }}
+                style={[styles.segBtn, loginMode === 'email' && styles.segBtnActive]}>
+                <Ionicons
+                  name="mail-outline"
+                  size={15}
+                  color={loginMode === 'email' ? '#1D4ED8' : '#64748B'}
+                />
+                <Text style={[styles.segText, loginMode === 'email' && styles.segTextActive]}>
+                  E-poçt
+                </Text>
+              </TouchableOpacity>
             </View>
-            <View style={[styles.inputBox, focusedField === 'login' && styles.inputBoxFocused]}>
+
+            {errorText ? (
+              <View style={styles.errorBox}>
+                <Ionicons name="alert-circle" size={18} color="#DC2626" />
+                <Text style={styles.errorText}>{errorText}</Text>
+              </View>
+            ) : null}
+
+            {/* Login Field */}
+            <Text style={styles.label}>
+              {loginMode === 'email' ? 'Korporativ və ya şəxsi e-poçt' : 'FİN kod və ya istifadəçi kodu'}
+            </Text>
+            <View style={[styles.inputBox, focused === 'login' && styles.inputBoxFocused]}>
               <Ionicons
-                name="person-outline"
-                size={19}
-                color={focusedField === 'login' ? '#1D4ED8' : '#94A3B8'}
+                name={loginMode === 'email' ? 'mail-outline' : 'person-outline'}
+                size={18}
+                color={focused === 'login' ? '#2563EB' : '#94A3B8'}
               />
               <TextInput
                 value={loginValue}
-                onFocus={() => setFocusedField('login')}
-                onBlur={() => setFocusedField(null)}
+                onFocus={() => setFocused('login')}
+                onBlur={() => setFocused(null)}
                 onChangeText={(t) => {
                   setLoginValue(t);
+                  if (t.includes('@') && loginMode !== 'email') setLoginMode('email');
                   if (localError) setLocalError(null);
                 }}
-                placeholder="ad.soyad@idrak.edu.az və ya 5AB12CD"
+                placeholder={loginMode === 'email' ? 'ad.soyad@idrak.edu.az' : 'Məs: 5AB12CD'}
                 placeholderTextColor="#94A3B8"
-                autoCapitalize="none"
-                keyboardType="email-address"
+                autoCapitalize={loginMode === 'fin' ? 'characters' : 'none'}
+                keyboardType={loginMode === 'email' ? 'email-address' : 'default'}
                 autoCorrect={false}
+                returnKeyType="next"
                 style={styles.input}
               />
               {loginValue.length > 0 && (
@@ -167,31 +209,30 @@ export function NativeLoginScreen() {
                 </TouchableOpacity>
               )}
             </View>
-          </View>
 
-          {/* Password Input */}
-          <View style={styles.fieldGroup}>
+            {/* Password Field */}
             <Text style={styles.label}>Şifrə</Text>
-            <View style={[styles.inputBox, focusedField === 'password' && styles.inputBoxFocused]}>
+            <View style={[styles.inputBox, focused === 'password' && styles.inputBoxFocused]}>
               <Ionicons
                 name="lock-closed-outline"
-                size={19}
-                color={focusedField === 'password' ? '#1D4ED8' : '#94A3B8'}
+                size={18}
+                color={focused === 'password' ? '#2563EB' : '#94A3B8'}
               />
               <TextInput
                 value={password}
-                onFocus={() => setFocusedField('password')}
-                onBlur={() => setFocusedField(null)}
+                onFocus={() => setFocused('password')}
+                onBlur={() => setFocused(null)}
                 onChangeText={(t) => {
                   setPassword(t);
                   if (localError) setLocalError(null);
                 }}
-                placeholder="••••••••"
+                placeholder="Şifrənizi daxil edin"
                 placeholderTextColor="#94A3B8"
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
-                style={styles.input}
+                returnKeyType="go"
                 onSubmitEditing={handleSubmit}
+                style={styles.input}
               />
               <TouchableOpacity
                 onPress={() => setShowPassword((v) => !v)}
@@ -203,38 +244,62 @@ export function NativeLoginScreen() {
                 />
               </TouchableOpacity>
             </View>
+
+            {/* Primary CTA */}
+            <TouchableOpacity
+              activeOpacity={0.88}
+              disabled={isSubmitting}
+              onPress={handleSubmit}
+              style={[styles.submitBtn, isSubmitting && { opacity: 0.72 }]}>
+              {isSubmitting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  <Text style={styles.submitText}>Portala Daxil Ol</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                </>
+              )}
+            </TouchableOpacity>
+
+            {/* Biometric Button */}
+            {biometricCapability.available && hasSavedCredentials ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                disabled={isSubmitting}
+                onPress={handleBiometric}
+                style={styles.bioBtn}>
+                <Ionicons
+                  name={isFace ? 'scan-outline' : 'finger-print-outline'}
+                  size={19}
+                  color="#1D4ED8"
+                />
+                <Text style={styles.bioText}>{biometricCapability.label} ilə sürətli giriş</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
-          {/* Primary Button */}
-          <TouchableOpacity
-            activeOpacity={0.86}
-            disabled={isSubmitting}
-            onPress={handleSubmit}
-            style={[styles.primaryBtn, isSubmitting && { opacity: 0.7 }]}>
-            {isSubmitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryBtnText}>Daxil Ol</Text>
-            )}
-          </TouchableOpacity>
+          {/* Role Coverage & Trust Footer */}
+          <View style={styles.roleStrip}>
+            <View style={styles.roleChip}>
+              <Ionicons name="people-outline" size={13} color="#2563EB" />
+              <Text style={styles.roleChipText}>Valideyn</Text>
+            </View>
+            <View style={styles.roleChip}>
+              <Ionicons name="school-outline" size={13} color="#2563EB" />
+              <Text style={styles.roleChipText}>Şagird</Text>
+            </View>
+            <View style={styles.roleChip}>
+              <Ionicons name="briefcase-outline" size={13} color="#2563EB" />
+              <Text style={styles.roleChipText}>Müəllim & Heyət</Text>
+            </View>
+          </View>
 
-          {/* Subtle Biometric Quick Action */}
-          {biometricCapability.available && hasSavedCredentials && (
-            <TouchableOpacity
-              activeOpacity={0.75}
-              disabled={isSubmitting}
-              onPress={handleBiometricQuickLogin}
-              style={styles.bioBtn}>
-              <Ionicons
-                name={biometricCapability.label.includes('Face') ? 'scan-outline' : 'finger-print-outline'}
-                size={20}
-                color="#1D4ED8"
-              />
-              <Text style={styles.bioBtnText}>{biometricCapability.label} ilə daxil ol</Text>
-            </TouchableOpacity>
-          )}
-
-          <Text style={styles.footerText}>© İdrak Liseyi • Təhlükəsiz giriş</Text>
+          <View style={styles.footerRow}>
+            <Ionicons name="shield-checkmark" size={14} color="#10B981" />
+            <Text style={styles.footerText}>
+              İdrak Liseyi • Təhlükəsiz şifrələnmiş bağlantı
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -249,16 +314,15 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 50,
-    backgroundColor: '#0A1633',
+    backgroundColor: '#F4F7FC',
   },
   heroWrap: {
-    height: '36%',
-    minHeight: 230,
-    maxHeight: 310,
-    justifyContent: 'center',
-    alignItems: 'center',
+    height: 245,
+    backgroundColor: '#0C235A',
     position: 'relative',
     overflow: 'hidden',
+    borderBottomLeftRadius: 34,
+    borderBottomRightRadius: 34,
   },
   heroPhoto: {
     position: 'absolute',
@@ -268,78 +332,160 @@ const styles = StyleSheet.create({
     left: 0,
     width: '100%',
     height: '100%',
-    opacity: 0.34,
+    opacity: 0.52,
   },
-  heroOverlay: {
+  heroTintTop: {
     position: 'absolute',
     top: 0,
     right: 0,
-    bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(8, 19, 48, 0.74)',
+    height: '55%',
+    backgroundColor: 'rgba(8, 22, 58, 0.62)',
   },
-  heroContent: {
+  heroTintBottom: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    left: 0,
+    height: '65%',
+    backgroundColor: 'rgba(13, 38, 98, 0.72)',
+  },
+  heroInner: {
+    flex: 1,
+    paddingHorizontal: 22,
+    paddingTop: 10,
+    paddingBottom: 42,
+    justifyContent: 'space-between',
+  },
+  yearBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingBottom: 14,
+    gap: 7,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
-  logoCard: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
+  yearDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#34D399',
+  },
+  yearBadgeText: {
+    color: '#F8FAFC',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  logoFrame: {
+    width: 62,
+    height: 62,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    borderWidth: 2,
+    borderColor: 'rgba(251, 191, 36, 0.65)',
     shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
   },
   logo: {
-    width: 50,
-    height: 50,
+    width: 44,
+    height: 44,
   },
-  heroTitle: {
+  brandTextWrap: {
+    flex: 1,
+  },
+  brandName: {
     color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 1.0,
   },
-  heroSub: {
-    color: 'rgba(226, 232, 240, 0.82)',
-    fontSize: 13.5,
-    fontWeight: '500',
-    marginTop: 4,
+  brandSub: {
+    color: '#DBEAFE',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
   },
-  sheetOuter: {
+  bodyWrap: {
     flex: 1,
-    marginTop: -26,
+    marginTop: -30,
   },
-  sheet: {
-    flex: 1,
+  scrollContent: {
+    paddingHorizontal: 18,
+    paddingBottom: 30,
+  },
+  card: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderRadius: 26,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
   },
-  sheetContent: {
-    paddingHorizontal: 24,
-    paddingTop: 30,
-    paddingBottom: 34,
+  cardHeader: {
+    marginBottom: 18,
   },
-  heading: {
-    fontSize: 24,
+  cardTitle: {
+    fontSize: 22,
     fontWeight: '800',
     color: '#0F172A',
     letterSpacing: -0.4,
   },
-  subheading: {
-    fontSize: 13.5,
+  cardSub: {
+    fontSize: 13,
     color: '#64748B',
-    marginTop: 5,
-    marginBottom: 24,
-    lineHeight: 19,
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  segTrack: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 18,
+    gap: 4,
+  },
+  segBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  segBtnActive: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  segText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  segTextActive: {
+    color: '#1D4ED8',
   },
   errorBox: {
     flexDirection: 'row',
@@ -348,102 +494,115 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
     borderWidth: 1,
     borderColor: '#FECACA',
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    borderRadius: 13,
-    marginBottom: 18,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 14,
   },
   errorText: {
     flex: 1,
     color: '#DC2626',
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
   },
-  fieldGroup: {
-    marginBottom: 18,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
   label: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#334155',
-    marginBottom: 8,
-  },
-  modeTag: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#1D4ED8',
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: 'hidden',
+    marginBottom: 7,
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 54,
+    height: 52,
     borderRadius: 14,
     backgroundColor: '#F8FAFC',
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     paddingHorizontal: 14,
-    gap: 11,
+    gap: 10,
+    marginBottom: 15,
   },
   inputBoxFocused: {
-    borderColor: '#1D4ED8',
+    borderColor: '#2563EB',
     backgroundColor: '#FFFFFF',
   },
   input: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#0F172A',
   },
-  primaryBtn: {
-    height: 54,
+  submitBtn: {
+    height: 52,
     borderRadius: 15,
-    backgroundColor: '#1D4ED8',
+    backgroundColor: '#2563EB',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
-    shadowColor: '#1D4ED8',
-    shadowOpacity: 0.28,
-    shadowRadius: 12,
+    gap: 8,
+    marginTop: 6,
+    shadowColor: '#2563EB',
+    shadowOpacity: 0.30,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  primaryBtnText: {
+  submitText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: 15.5,
+    fontWeight: '800',
   },
   bioBtn: {
-    marginTop: 14,
-    height: 50,
+    marginTop: 12,
+    height: 48,
     borderRadius: 14,
     backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  bioBtnText: {
+  bioText: {
     color: '#1D4ED8',
-    fontSize: 14.5,
+    fontSize: 13.5,
     fontWeight: '700',
   },
+  roleStrip: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 20,
+  },
+  roleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  roleChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 14,
+  },
   footerText: {
-    textAlign: 'center',
-    color: '#94A3B8',
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: 28,
+    fontSize: 11.5,
+    color: '#64748B',
+    fontWeight: '600',
   },
 });
